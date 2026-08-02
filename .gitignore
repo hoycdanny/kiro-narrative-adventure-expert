@@ -1,4 +1,20 @@
+# Dependencies
 node_modules/
-.DS_Store
-*.log
+
+# Test and build output
+coverage/
 dist/
+*.tsbuildinfo
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local Kiro state (hooks are copied into a consuming project, not tracked here)
+.kiro/

@@ -1,0 +1,140 @@
+{
+  "templateType": "narrative-adventure-expert/choice-audit-v1",
+  "description": "Output format for false-choice detection and deferred-consequence tracking. Both are computable from the narrative graph plus a flag read/write index. See steering/choice-consequence.md sections 1.2 and 6.",
+  "howToUse": [
+    "Complete false choices and lapsed false choices are defects and should block merge. Expressive choices are legitimate and should not.",
+    "The cross-check matters more than either metric alone: a high expressive share is fine, a high expressive share combined with very few callbacks is not.",
+    "deferredConsequences is the table that turns 'which payoffs lost their read site' from an archaeology exercise into a query."
+  ],
+  "signatureMethod": {
+    "fields": ["flagsWritten", "immediateTarget", "textDelta", "reachableWithinK"],
+    "k": 4,
+    "notes": "k too large makes every option look identical because everything eventually converges. Four is usually enough to separate 'converges immediately' from 'leads somewhere different'."
+  },
+  "choiceNodes": {
+    "total": 412,
+    "classification": {
+      "realChoice": 118,
+      "expressiveChoice": 279,
+      "completeFalseChoice": 9,
+      "lapsedFalseChoice": 6
+    },
+    "consequenceBudget": {
+      "structuralSharePercent": 7,
+      "targetRangePercent": [5, 15],
+      "verdict": "within range",
+      "notes": "Structural choices should be few and clearly signalled. If an important choice looks identical to an expressive one, players cannot allocate attention. See steering/choice-consequence.md section 2.2."
+    }
+  },
+  "completeFalseChoices": [
+    {
+      "node": "ch03_market_haggle",
+      "severity": "error",
+      "options": ["Offer less", "Offer more"],
+      "diagnosis": "Identical signature on all four fields: same flags written, same target, no text delta, same reachable set. The consequence was planned but never implemented.",
+      "remedy": "Either give the options different effects or make the difference explicit in the wording."
+    }
+  ],
+  "lapsedFalseChoices": [
+    {
+      "node": "ch03_farrow_choice",
+      "severity": "error",
+      "flagWritten": "trust_farrow_tier",
+      "diagnosis": "Options differ in the flag they write, but that flag has no read site anywhere. The choice records the decision and nothing consumes it.",
+      "remedy": "Restore the read site, or remove the write and reclassify the choice as expressive.",
+      "notes": "This is the narrative meaning of the write-never-read flag defect. It is the most dangerous false-choice class because it looks correct to the writer, who did add a consequence."
+    }
+  ],
+  "expressiveChoiceCompliance": {
+    "checkedAgainst": [
+      "wording does not imply a structural consequence that does not exist",
+      "the option has an effect through at least one non-structural carrier",
+      "expressive choices are not the only choice type in the work"
+    ],
+    "violations": [
+      {
+        "node": "ch04_prisoner_fate",
+        "severity": "error",
+        "options": ["Kill him", "Let him go"],
+        "diagnosis": "Wording promises a structural consequence but both options converge with no state difference. Compare with acceptable expressive wording such as 'Answer coldly' or 'Answer angrily'.",
+        "remedy": "Either implement the consequence or reword. Wording that promises an outcome it does not deliver reads as deception rather than as a language choice.",
+        "reference": "steering/choice-consequence.md section 1.3"
+      }
+    ]
+  },
+  "consequenceCarrierDistribution": {
+    "structuralDivergence": 118,
+    "variant": 96,
+    "callback": 241,
+    "meterAccumulation": 158,
+    "availability": 47,
+    "notes": "Callback is the highest return per word: a single sentence approaches the perceived weight of structural divergence. A project with many expressive choices and few callbacks has spent the cost of choices without buying the effect. See steering/choice-consequence.md section 2.1."
+  },
+  "perceptibility": {
+    "longRangeConsequencesWithoutCallback": [
+      {
+        "flag": "quest_mira_rescued",
+        "writtenAt": "ch02_bridge_choice",
+        "finalReadAt": "ch08_finale",
+        "chapterDistance": 6,
+        "callbackCount": 0,
+        "severity": "warning",
+        "diagnosis": "Six chapters between cause and effect with no intervening mention. Most players will not connect the two, so the consequence exists structurally but not experientially.",
+        "remedy": "Add one-sentence callbacks in chapters three and five. Cost is a sentence each; the effect is the difference between a payoff landing and not landing.",
+        "reference": "steering/choice-consequence.md section 3.2"
+      }
+    ],
+    "callbackDensityPerChapter": [
+      { "chapter": 1, "callbacks": 0, "note": "expected; nothing to call back to yet" },
+      { "chapter": 2, "callbacks": 4 },
+      { "chapter": 3, "callbacks": 11 },
+      { "chapter": 4, "callbacks": 9 },
+      { "chapter": 5, "callbacks": 2, "severity": "warning", "note": "low relative to accumulated state; candidate for added callbacks" },
+      { "chapter": 6, "callbacks": 31, "severity": "warning", "note": "unusually high; check for state recitation that does not serve the scene" }
+    ]
+  },
+  "informationSufficiency": {
+    "optionsLackingJudgementBasis": [
+      {
+        "node": "ch05_fork",
+        "options": ["Go left", "Go right"],
+        "severity": "warning",
+        "diagnosis": "Neither option references anything the player could reason about. Unpredictable outcomes are good; an absent basis for judgement is not.",
+        "remedy": "Reword so each option connects to a motive or an observable, for example 'Head toward the lights' and 'Stay in the dark'.",
+        "notes": "Flagged for human review only. The final judgement belongs to the writer.",
+        "reference": "steering/choice-consequence.md section 4"
+      }
+    ]
+  },
+  "deferredConsequences": [
+    {
+      "flag": "quest_mira_rescued",
+      "writeSites": ["ch02_bridge_choice", "ch02_bridge_timeout"],
+      "readSites": ["ch03_market_intro", "ch05_absence", "ending_decision_table"],
+      "callbackSites": ["ch03_market_intro"],
+      "chapterDistance": 6,
+      "endingDimension": true,
+      "status": "healthy"
+    },
+    {
+      "flag": "trust_farrow_tier",
+      "writeSites": ["ch03_farrow_help", "ch04_farrow_betray"],
+      "readSites": [],
+      "callbackSites": [],
+      "chapterDistance": null,
+      "endingDimension": false,
+      "status": "read-site-lost",
+      "severity": "error",
+      "notes": "Read sites disappearing during a rewrite is the main cause of lapsed false choices. Tool-generated readBy in the flag registry is what makes this detectable at all. See steering/flags-and-state.md section 4.2."
+    }
+  ],
+  "summary": {
+    "blocking": 16,
+    "warnings": 4,
+    "trend": {
+      "previousRun": { "blocking": 21, "warnings": 5 },
+      "verdict": "improving"
+    }
+  },
+  "lastUpdated": "2026-08-02"
+}

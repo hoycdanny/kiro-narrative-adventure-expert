@@ -1,0 +1,106 @@
+{
+  "templateType": "narrative-adventure-expert/project-profile-v1",
+  "profileId": "interactive-fiction-web",
+  "name": "Web-published interactive fiction (reference profile)",
+  "description": "Reference profile for a short to medium text-only work published on the web. Two things differ from the other profiles: WCAG applies directly because the delivery target is a web page, and the small scale means several otherwise mandatory structures are deliberately skipped.",
+  "genre": { "value": "interactive-fiction", "status": "decided", "reversibility": "costly" },
+  "scale": {
+    "wordCountEstimate": { "value": 25000, "status": "decided", "rationale": "Measured from the finished draft, not estimated.", "reversibility": "cheap" },
+    "countingUnit": { "value": "words", "status": "decided", "reversibility": "cheap" },
+    "consumptionRateMeasured": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "targetPlaythroughHours": { "value": 1.5, "status": "decided", "reversibility": "cheap" }
+  },
+  "tooling": {
+    "narrativeTool": { "value": "twine", "status": "decided", "rationale": "Web publishing is the target, and Twine outputs a self-contained page. The scale is inside its comfortable range.", "reversibility": "irreversible-once-assets-exist" },
+    "storyFormat": { "value": "SugarCube", "status": "decided", "rationale": "Chosen on day one before any content existed, because story format syntax is not interchangeable and changing it means rewriting every macro. SugarCube over Harlowe for the richer state handling. See steering/dialogue-trees.md section 3.2.", "reversibility": "irreversible-once-assets-exist" },
+    "enginePlatform": { "value": "browser, desktop and mobile", "status": "decided", "reversibility": "costly" },
+    "singleSourceOfTruth": { "value": "twee plain-text format under version control; .html is a build artifact", "status": "decided", "rationale": "Versioning the .html would make diffs unreadable and merges impossible.", "reversibility": "costly" }
+  },
+  "structure": {
+    "pattern": { "value": "gauntlet", "status": "decided", "rationale": "Single main line with short failure branches. Cheap to verify and nearly all content is seen.", "reversibility": "costly" },
+    "convergenceGranularity": { "value": "convergence after each of 5 sections", "status": "decided", "reversibility": "costly" },
+    "branchRedundancy": { "value": 0.2, "status": "decided", "reversibility": "cheap" }
+  },
+  "state": {
+    "flagRegistryExists": { "value": true, "status": "decided", "rationale": "Kept even at this scale: it costs almost nothing and it is what makes the consistency checks possible at all.", "reversibility": "cheap" },
+    "namingConvention": { "value": "<domain>_<subject>_<state>, lower snake case", "status": "decided", "reversibility": "cheap" },
+    "scopeLayersUsed": { "value": ["global", "transient"], "status": "decided", "rationale": "At 25k words the state space is small enough that scope layering is not needed for verifiability.", "reversibility": "cheap" },
+    "chapterEndHandlingDefined": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "endingDimensionCount": { "value": 4, "status": "decided", "reversibility": "cheap" }
+  },
+  "endings": {
+    "convergenceStrategy": { "value": "end-divergence", "status": "decided", "reversibility": "cheap" },
+    "majorEndings": { "value": 3, "status": "decided", "reversibility": "cheap" },
+    "variantEndings": { "value": 2, "status": "decided", "reversibility": "cheap" },
+    "earlyExits": { "value": 6, "status": "decided", "rationale": "Gauntlet structure; failure branches are the early exits.", "reversibility": "cheap" },
+    "decisionTableCentralised": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "fallbackEndingIsDesigned": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "routeLocking": { "value": "none", "status": "decided", "reversibility": "cheap" }
+  },
+  "save": {
+    "versionFieldPresent": { "value": true, "status": "decided", "rationale": "Kept despite the short length, because browser storage persists across content updates and a stale save is the one defect that cannot be hot-fixed.", "reversibility": "irreversible-once-assets-exist" },
+    "narrativePositionRepresentation": { "value": "passage id only", "status": "decided", "reversibility": "cheap" },
+    "textStoredInSave": { "value": false, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "crossPlaythroughStateSeparate": { "value": false, "status": "decided", "rationale": "No unlocks or persistent progress; deliberately skipped.", "reversibility": "cheap" },
+    "readLineTrackingGranularity": { "value": "none", "status": "decided", "reversibility": "cheap" },
+    "migrationSamplesRetainedPerRelease": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "localization": {
+    "targetLanguages": { "value": ["en"], "status": "decided", "rationale": "Single language by decision, not by omission. If this changes, the four decisions in steering/localization-readiness.md section 1 all become urgent.", "reversibility": "irreversible-once-assets-exist" },
+    "lineIdMechanism": { "value": null, "status": "undecided", "rationale": "Deliberately not built, because the project is single-language. This is the one field where the profile records a considered skip rather than an oversight.", "reversibility": "irreversible-once-assets-exist" },
+    "insertablePatternListExists": { "value": false, "status": "decided", "rationale": "Not needed for a single language, but interpolation is kept to named placeholders anyway so that adding a language later is not immediately blocked.", "reversibility": "irreversible-once-assets-exist" },
+    "namedPlaceholdersOnly": { "value": true, "status": "decided", "rationale": "Near-zero cost now, and it removes an entire class of future problem.", "reversibility": "cheap" },
+    "pluralHandling": { "value": "English binary; acceptable only because the project is single-language", "status": "decided", "reversibility": "costly" },
+    "pseudoLocalizationInCI": { "value": true, "status": "decided", "rationale": "Kept even for one language, because it also detects hard-coded strings that never reached the content layer.", "reversibility": "cheap" },
+    "uiExpansionBudget": { "value": "responsive text container; no fixed-size text areas", "status": "decided", "reversibility": "cheap" }
+  },
+  "accessibility": {
+    "standardApplied": { "value": "WCAG 2.2", "status": "decided", "rationale": "Delivery target is a web page, so WCAG applies directly and has established testing tools. See steering/accessibility-and-comfort.md section 1.2.", "reversibility": "costly" },
+    "textSizeConfigurable": { "value": true, "status": "decided", "rationale": "Browser zoom plus an in-page size control; the page must reflow rather than clip.", "reversibility": "cheap" },
+    "typewriterDisableable": { "value": true, "status": "decided", "rationale": "Typewriter reveal is incompatible with screen readers.", "reversibility": "cheap" },
+    "screenReaderCompatible": { "value": true, "status": "decided", "rationale": "Text-only work on the web; semantic markup and focus management make this achievable, and skipping it would exclude a group that this format otherwise serves well.", "reversibility": "costly" },
+    "timedChoices": { "value": "none", "status": "decided", "reversibility": "cheap" },
+    "contrastChecked": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "contentWarningsFromTags": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "keyboardOnlyNavigable": { "value": true, "status": "decided", "reversibility": "costly" }
+  },
+  "pipeline": {
+    "writerCount": { "value": 1, "status": "decided", "reversibility": "cheap" },
+    "divisionOfLabour": { "value": "single author", "status": "decided", "reversibility": "cheap" },
+    "semanticLinefeeds": { "value": true, "status": "decided", "rationale": "Kept even for a single author, because it makes revision diffs readable.", "reversibility": "cheap" },
+    "fileGranularity": { "value": "one section per twee file", "status": "decided", "reversibility": "cheap" },
+    "buildArtifactsVersioned": { "value": false, "status": "decided", "reversibility": "cheap" },
+    "voiceActing": { "value": "none", "status": "decided", "reversibility": "cheap" },
+    "assetAssociationByLineId": { "value": false, "status": "decided", "rationale": "No per-line assets.", "reversibility": "cheap" }
+  },
+  "verification": {
+    "narrativeGraphExtractable": { "value": true, "status": "decided", "rationale": "Parsed from twee. The parser is bound to SugarCube syntax; a Harlowe parser would silently miss every state write.", "reversibility": "cheap" },
+    "endingsExplicitlyMarked": { "value": true, "status": "decided", "rationale": "Convention: terminal passages use the end_ prefix. Without this, dead-end detection is impossible because endings and dead ends are identical on the graph.", "reversibility": "cheap" },
+    "automatedChecks": {
+      "value": [
+        "optimistic-reachability",
+        "dead-end-detection",
+        "orphan-detection",
+        "flag-consistency",
+        "ending-decision-table-completeness",
+        "ending-shadowing",
+        "ending-reachability",
+        "wcag-automated-subset",
+        "pseudo-localization-build"
+      ],
+      "status": "decided",
+      "rationale": "At this scale manual playthrough could cover most paths, but the checks cost minutes to set up and catch the silent defect classes that playthrough does not.",
+      "reversibility": "cheap"
+    },
+    "randomTraversalSeeded": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "ciFailureGrading": { "value": "orphans and dead ends block release; warnings otherwise", "status": "decided", "reversibility": "cheap" }
+  },
+  "openDecisions": [
+    {
+      "field": "localization.lineIdMechanism",
+      "blocks": "Any future translation. Recorded as undecided rather than false so that it is revisited rather than forgotten.",
+      "triggerCondition": "Immediately, if a second language is ever committed to. Retrofitting requires freezing content edits while IDs are assigned."
+    }
+  ],
+  "lastUpdated": "2026-08-02"
+}

@@ -1,0 +1,113 @@
+{
+  "templateType": "narrative-adventure-expert/string-table-contract-v1",
+  "description": "The handoff contract between the narrative project and the localization team. It fixes the six things that, when left implicit, produce the most rework. See steering/localization-readiness.md section 6.",
+  "howToUse": [
+    "Agree this before the first translation batch, not during it.",
+    "Context is the single largest factor in translation quality and the most commonly omitted. Most of it already exists in the node structure and only needs to be included in the export.",
+    "Automate the two return checks. Placeholder integrity and line ID integrity are purely mechanical and catch the most common integration failures."
+  ],
+  "format": {
+    "fileFormat": "CSV, UTF-8 without BOM",
+    "delimiter": ",",
+    "quoting": "RFC 4180: fields containing delimiter, quote or newline are double-quoted; embedded quotes are doubled",
+    "lineEndings": "LF",
+    "columns": [
+      { "name": "lineId", "required": true, "description": "Stable key. Never edited." },
+      { "name": "source", "required": true, "description": "Source language text. Read-only for translators." },
+      { "name": "target", "required": true, "description": "Translated text. The only column translators write." },
+      { "name": "speaker", "required": true, "description": "Character display name or narrator." },
+      { "name": "addressee", "required": false, "description": "Who is being spoken to. Changes politeness level in several languages." },
+      { "name": "emotion", "required": false, "description": "Emotion tag from the node metadata." },
+      { "name": "scene", "required": true, "description": "Scene or chapter, for narrative context." },
+      { "name": "isOption", "required": true, "description": "Whether this line is a player-facing choice option. Options are usually length-constrained." },
+      { "name": "placeholders", "required": true, "description": "Semicolon-separated list of named placeholders present in the source." },
+      { "name": "maxLength", "required": false, "description": "Character limit, when the container is fixed size." },
+      { "name": "patternId", "required": false, "description": "Insertable sentence pattern id, when the line uses one." },
+      { "name": "notes", "required": false, "description": "Free-text context for the translator." }
+    ],
+    "notes": "Narrative text routinely contains commas and quotation marks, so quoting rules must be explicit rather than assumed. Getting this wrong produces silent column shifts."
+  },
+  "lineIdStability": {
+    "commitment": "Line IDs are stable. An ID is never reassigned to different content, and it disappears only when that line is deleted.",
+    "whenSourceTextChanges": "The ID is retained and the row is marked for retranslation. The ID is not regenerated.",
+    "whenLineIsDeleted": "The ID is retired and never reused.",
+    "rationale": "This commitment is the basis on which a translator can trust incremental delivery. Without it, every batch is effectively a full retranslation.",
+    "toolSpecificNotes": {
+      "yarnSpinner": "Implicit compiler-generated line IDs must be converted to explicit #line: tags before the first batch. Implicit IDs can change when content or file structure changes, and the resulting misalignment is silent.",
+      "renpy": "Translation extraction is keyed on source text, so editing translated source text creates a new untranslated entry and orphans the old translation. Source text should be final before translation begins."
+    }
+  },
+  "context": {
+    "required": ["speaker", "scene"],
+    "recommended": ["addressee", "emotion", "precedingLine", "followingLine"],
+    "rationale": "A line such as 'Sure.' needs completely different translations depending on whether it is agreement, sarcasm or resignation. Nothing in the string itself carries that.",
+    "sourceOfContext": "All of it already exists in the node structure. The cost is including it in the export, not producing it."
+  },
+  "placeholders": {
+    "style": "named only",
+    "forbidden": ["positional such as %s", "indexed such as {0}"],
+    "reorderable": true,
+    "reorderableRationale": "Word order differs across languages. A translator who cannot move a placeholder cannot produce a correct sentence.",
+    "declaredDomains": [
+      { "placeholder": "{itemName}", "type": "item display name", "exampleValues": ["brass key", "torn letter"], "notes": "Article and case vary by language; the insertable pattern must allow the translator to restructure around it." },
+      { "placeholder": "{characterName}", "type": "character display name", "exampleValues": ["Mira", "Farrow"], "notes": "Grammatical case applies in Russian, Finnish and Polish." },
+      { "placeholder": "{count}", "type": "integer", "exampleValues": ["1", "3", "12"], "notes": "Requires ICU plural. A singular/plural binary is not sufficient." },
+      { "placeholder": "{gender}", "type": "select key", "exampleValues": ["male", "female", "other"], "notes": "Requires ICU select. Character gender must be queryable data rather than baked into the sentence." }
+    ],
+    "notes": "Declaring the value domain is what lets a translator choose the right article and case. Without it they are guessing."
+  },
+  "lengthConstraints": {
+    "policy": "Text containers are sized by character limit with scroll or scale fallback. Fixed-size containers are the exception and must carry maxLength.",
+    "constrainedContexts": [
+      { "context": "choice option button", "maxLength": 42, "notes": "One line; expansion pushes to two lines or clips." },
+      { "context": "chapter title card", "maxLength": 28 },
+      { "context": "achievement name", "maxLength": 32 }
+    ],
+    "expansionGuidance": "Do not apply a generic expansion ratio. Run a pseudo-localization build and record actual overflow. Short UI labels expand far more than long prose, because long text averages out.",
+    "unbreakableWordWarning": "German and Finnish compounds can exceed a container width with no break opportunity. Teams whose source language is CJK often do not anticipate this, because CJK breaks at any character."
+  },
+  "delivery": {
+    "batchUnit": "chapter",
+    "sourceFreezeScope": "the chapter being delivered",
+    "sourceFreezeRationale": "Partial freeze is workable where a global freeze is not. It also matches the voice recording freeze boundary if voice is added later.",
+    "returnChecks": [
+      {
+        "check": "placeholder integrity",
+        "rule": "The set of placeholders in target equals the set in source.",
+        "severity": "error",
+        "rationale": "A missing or misspelled placeholder becomes a runtime error or a visibly broken string."
+      },
+      {
+        "check": "line ID integrity",
+        "rule": "Returned IDs are a subset of the delivered IDs, with no unknown IDs.",
+        "severity": "error",
+        "rationale": "Unknown IDs mean the file was edited structurally, and rows may have shifted."
+      },
+      {
+        "check": "length constraint",
+        "rule": "Rows with maxLength do not exceed it.",
+        "severity": "warning",
+        "rationale": "Warning rather than error because some overflow is acceptable where the container scrolls."
+      },
+      {
+        "check": "empty target",
+        "rule": "No row has an empty target unless tagged loc:no_translate.",
+        "severity": "error"
+      },
+      {
+        "check": "encoding",
+        "rule": "File is valid UTF-8 without BOM.",
+        "severity": "error"
+      }
+    ],
+    "notes": "The first two checks are pure mechanics and catch most real integration failures. Automate them at the point of return rather than discovering the problem in a build."
+  },
+  "languages": [
+    { "tag": "zh-TW", "role": "source" },
+    { "tag": "en", "role": "target" },
+    { "tag": "ja", "role": "target" },
+    { "tag": "ko", "role": "target" }
+  ],
+  "languageTagPolicy": "BCP 47 only. No custom abbreviations, because they create ambiguity against engine and storefront locale mappings.",
+  "lastUpdated": "2026-08-02"
+}

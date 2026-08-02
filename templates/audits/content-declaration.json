@@ -1,0 +1,93 @@
+{
+  "templateType": "narrative-adventure-expert/content-declaration-v1",
+  "description": "Inventory of sensitive content across the whole work, generated from content: tags. It serves two consumers from one source: player-facing content warnings and the age rating questionnaire. See steering/accessibility-and-comfort.md sections 4 and 5.",
+  "criticalPoint": "Rating questionnaires are content-based, not intent-based. Content that exists in the build must be declared even when most players will never reach it. For branching narrative this means the rating reflects the most extreme branch, not the typical playthrough.",
+  "howToUse": [
+    "Generate this from tags rather than maintaining it by hand, so it cannot drift from the content.",
+    "The branches column is the field that earns its keep: if a rating outcome is unacceptable, it points directly at which branches cause it and what removing them would cost.",
+    "If a rating target is a hard constraint, run this during content planning. Discovering it at submission can leave only the option of cutting finished branches, and conditional removal creates region-specific reachability problems.",
+    "Warning lists should cover every branch in a chapter, because that is the only way to guarantee adequate warning. Control spoilers by layering the presentation instead."
+  ],
+  "declarations": [
+    {
+      "tag": "content:violence",
+      "nodeCount": 34,
+      "branches": ["main", "route_confrontation"],
+      "chapters": ["ch02", "ch04", "ch07", "ch08"],
+      "peakIntensity": "depicted injury, no gore",
+      "onlyOnOptionalBranch": false,
+      "removable": false,
+      "questionnaireItems": ["violence: realistic, non-gratuitous"],
+      "playerWarning": true
+    },
+    {
+      "tag": "content:selfharm",
+      "nodeCount": 3,
+      "branches": ["route_isolation"],
+      "chapters": ["ch06"],
+      "peakIntensity": "referenced, not depicted",
+      "onlyOnOptionalBranch": true,
+      "removable": true,
+      "removalCost": "about 900 words plus one convergence rewire; would create a region-conditional branch if removed for one market only",
+      "questionnaireItems": ["self-harm reference"],
+      "playerWarning": true,
+      "notes": "Reachable only on one route that a minority of players take, and it must still be declared. This is the clearest case of content-based declaration in a branching work. It is also the single entry most likely to move the age rating, so it belongs in the content planning discussion rather than the submission checklist."
+    },
+    {
+      "tag": "content:substanceuse",
+      "nodeCount": 7,
+      "branches": ["main"],
+      "chapters": ["ch03"],
+      "peakIntensity": "alcohol consumption by adults",
+      "onlyOnOptionalBranch": false,
+      "removable": false,
+      "questionnaireItems": ["alcohol use"],
+      "playerWarning": false,
+      "notes": "Declared to the rating body but not surfaced as a player warning. The two consumers have different thresholds, which is why the declaration and the warning list are separate outputs of the same data."
+    },
+    {
+      "tag": "content:discrimination",
+      "nodeCount": 5,
+      "branches": ["main"],
+      "chapters": ["ch04"],
+      "peakIntensity": "depicted and narratively criticised",
+      "onlyOnOptionalBranch": false,
+      "removable": false,
+      "questionnaireItems": ["discrimination: depicted, not endorsed"],
+      "playerWarning": true,
+      "notes": "Whether the work endorses the depicted behaviour is usually a separate questionnaire item from whether it appears. Record both."
+    },
+    {
+      "tag": "content:flashinglights",
+      "nodeCount": 2,
+      "branches": ["main"],
+      "chapters": ["ch07"],
+      "peakIntensity": "brief strobe during a transition",
+      "onlyOnOptionalBranch": false,
+      "removable": true,
+      "removalCost": "presentation change only, no content impact",
+      "questionnaireItems": [],
+      "playerWarning": true,
+      "safetyIssue": true,
+      "disableable": true,
+      "notes": "A safety issue rather than a comfort preference, because of photosensitive epilepsy. Must be disableable and should default to a conservative intensity. Unlike the other entries this one carries no rating implication."
+    }
+  ],
+  "warningPresentation": {
+    "beforeGameStart": { "enabled": true, "detail": "category list only" },
+    "beforeChapter": { "enabled": true, "detail": "covers every branch in that chapter", "layered": true },
+    "inSettings": { "enabled": true, "detail": "full list, expandable to specifics" },
+    "notes": "Warnings and spoiler avoidance are in genuine tension. Layering resolves it: first layer names the category, second layer can be expanded. Let the player decide how much to know."
+  },
+  "ratingTargets": [
+    { "region": "North America", "body": "ESRB", "target": "T", "assessed": true, "verdict": "consistent with declarations" },
+    { "region": "Europe", "body": "PEGI", "target": "16", "assessed": true, "verdict": "consistent with declarations", "notes": "ESRB and PEGI apply different criteria, so the same content can land on different tiers. Assess each market separately." },
+    { "region": "Germany", "body": "USK", "target": "16", "assessed": false, "verdict": "not yet assessed" }
+  ],
+  "coverageChecks": {
+    "newContentTagReviewEnforced": true,
+    "warningListGeneratedFromTags": true,
+    "notes": "The warning list is only as complete as the tags. Reviewing whether new content needs a tag belongs in the mechanical review layer. See steering/content-pipeline.md section 6."
+  },
+  "lastUpdated": "2026-08-02"
+}

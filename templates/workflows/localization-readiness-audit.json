@@ -1,0 +1,138 @@
+{
+  "templateType": "narrative-adventure-expert/workflow-v1",
+  "workflowId": "localization-readiness-audit",
+  "name": "Localization readiness audit",
+  "description": "Steps for auditing whether a project can be translated, and for retrofitting what is missing. Aimed at the common case: content is already written and a second language has just been committed to.",
+  "whenToUse": "Before commissioning the first translation batch. If content already exists and there are no line IDs, step 3 is a schedule item that cannot run in parallel with writing.",
+  "estimatedEffort": "one to two weeks for a mid-size project with no prior preparation, dominated by the content freeze in step 3",
+  "steps": [
+    {
+      "step": 1,
+      "name": "Determine line ID status",
+      "action": "Check whether every translatable string carries a stable ID: dialogue lines, options, character display names, UI narrative text and content warning strings.",
+      "output": "coverage figure and a list of gaps",
+      "decisionPoint": "Full coverage means this is an engineering task. Partial or no coverage means it is a project with a content freeze.",
+      "reference": "steering/localization-readiness.md section 2.1",
+      "dependsOn": []
+    },
+    {
+      "step": 2,
+      "name": "Check for implicit IDs",
+      "action": "For Yarn Spinner, determine whether IDs are explicit #line: tags or compiler-generated implicit ones. For Ren'Py, confirm whether source text is final.",
+      "output": "list of lines needing explicit tags",
+      "notes": "Implicit IDs work for single-language projects and become a silent misalignment risk the moment a second language exists, because they can change when content or file structure changes.",
+      "reference": "steering/localization-readiness.md section 2.3",
+      "dependsOn": [1]
+    },
+    {
+      "step": 3,
+      "name": "Retrofit IDs under content freeze",
+      "action": "Freeze content edits. Batch-generate IDs and write them back. Produce the initial string table. Sample-verify correspondence on at least five percent or one hundred lines. Unfreeze, then immediately add CI enforcement.",
+      "output": "IDs on all content, plus a CI rule",
+      "criticalNote": "The freeze cannot overlap with writing. Any edit during the retrofit lets correspondence drift, which is the exact failure being prevented.",
+      "reference": "steering/localization-readiness.md section 2.4",
+      "dependsOn": [2],
+      "skipIf": "Step 1 found full coverage."
+    },
+    {
+      "step": 4,
+      "name": "Audit interpolation",
+      "action": "Scan all interpolated strings. Classify each as compliant, positional-placeholder, or mid-sentence fragment splicing.",
+      "output": "list of non-compliant interpolations",
+      "notes": "Fragment splicing is where the tiered-variant technique used to control variant explosion collides with translatability. Expect to find it in projects that optimised variant cost.",
+      "reference": "steering/localization-readiness.md section 3.1",
+      "dependsOn": []
+    },
+    {
+      "step": 5,
+      "name": "Define the insertable pattern list",
+      "action": "With writing, engineering and localization, define the closed pattern list. Rewrite non-compliant interpolations to fit it.",
+      "output": "insertable-patterns.json plus a rewrite list",
+      "reference": "steering/localization-readiness.md section 3.2",
+      "dependsOn": [4]
+    },
+    {
+      "step": 6,
+      "name": "Audit plural and gender handling",
+      "action": "Find every count-dependent and gender-dependent string. Replace singular/plural binaries with ICU plural, and gendered wording with ICU select.",
+      "output": "list of strings needing ICU conversion",
+      "notes": "Teams whose source language is Chinese or Japanese most often miss this, because those languages typically need only one plural category and the source text looks correct.",
+      "reference": "steering/localization-readiness.md section 3.3",
+      "dependsOn": [4]
+    },
+    {
+      "step": 7,
+      "name": "Run a pseudo-localization build",
+      "action": "Mechanically lengthen strings, add diacritics, and wrap in brackets. Play through and record overflow, clipping, wrapping faults, missing glyphs, and any text without brackets.",
+      "output": "list of UI issues plus a list of un-externalised strings",
+      "notes": "Three results from one pass: expansion problems, font coverage gaps, and hard-coded strings that never reached the content layer. Runs before any real translation exists.",
+      "reference": "steering/localization-readiness.md section 4.1",
+      "dependsOn": []
+    },
+    {
+      "step": 8,
+      "name": "Set the UI expansion budget",
+      "action": "Convert fixed-size text containers to character-limit plus scroll or scale. Tag remaining fixed containers with loc:maxlen. Test unbreakable long compounds for German and Finnish.",
+      "output": "container policy plus maxlen tags",
+      "reference": "steering/localization-readiness.md section 4.2",
+      "dependsOn": [7]
+    },
+    {
+      "step": 9,
+      "name": "Verify fonts and line breaking",
+      "action": "Confirm glyph coverage for every target script and evaluate font size impact on build size. Implement CJK line-break prohibition rules and word-boundary breaking for Latin scripts. Confirm punctuation lives inside strings.",
+      "output": "font and line-breaking configuration",
+      "reference": "steering/localization-readiness.md section 4.3",
+      "dependsOn": [7]
+    },
+    {
+      "step": 10,
+      "name": "Confirm saves store no text",
+      "action": "Inspect the save schema for display text: chapter names, ending names, achievement descriptions.",
+      "output": "list of fields to convert to IDs",
+      "notes": "Frequently missed. Saves created before a language is added will show source-language text in the save menu forever unless the fields are IDs resolved at load time.",
+      "reference": "steering/save-and-persistence.md section 2.2",
+      "dependsOn": []
+    },
+    {
+      "step": 11,
+      "name": "Assess region-conditional content",
+      "action": "Identify any content removed or altered per region. For each, confirm reachability is verified separately for that region.",
+      "output": "per-region verification plan",
+      "notes": "Region-conditional removal can create dead ends that exist only in one region, which is extremely hard to reproduce and diagnose from a bug report.",
+      "reference": "steering/localization-readiness.md section 5",
+      "dependsOn": []
+    },
+    {
+      "step": 12,
+      "name": "Agree the delivery contract",
+      "action": "Fix format, encoding, quoting, context columns, placeholder domains, length constraints, batch unit and freeze scope. Automate the placeholder and line ID return checks.",
+      "output": "string-table-contract.json",
+      "reference": "steering/localization-readiness.md section 6",
+      "dependsOn": [3, 5, 6, 8]
+    },
+    {
+      "step": 13,
+      "name": "Export with context",
+      "action": "Produce the string table including speaker, addressee, emotion and scene for every row.",
+      "output": "first delivery batch",
+      "notes": "Context is the largest single factor in translation quality and it already exists in the node structure. The cost is including it, not producing it.",
+      "reference": "steering/localization-readiness.md section 6",
+      "dependsOn": [12]
+    }
+  ],
+  "dependencyNotes": "Steps 4, 7, 10 and 11 are independent and can run in parallel with the step 1 to 3 chain. Step 3 serialises everything else if it is needed, because it requires a content freeze.",
+  "exitCriteria": [
+    "Every translatable string has a stable explicit ID",
+    "CI fails on content without an ID",
+    "All interpolation matches the pattern list and uses named placeholders",
+    "Plural and gender handled via ICU",
+    "Pseudo-localization build runs in CI",
+    "No fixed-size container without a maxlen tag",
+    "Font coverage confirmed for every target script",
+    "Saves contain no display text",
+    "Region-conditional content verified per region",
+    "Delivery contract agreed with automated return checks"
+  ],
+  "lastUpdated": "2026-08-02"
+}

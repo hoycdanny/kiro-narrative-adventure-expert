@@ -1,0 +1,176 @@
+{
+  "templateType": "narrative-adventure-expert/structure-gap-assessment-v1",
+  "description": "Baseline assessment of a narrative project's structural health across twelve dimensions. Produced in stage two of the advisory engagement. See steering/advisory-engagement.md section 1.",
+  "howToUse": [
+    "Use four states, not pass or fail. 'Partial' and 'unknown' are the two most informative answers, and a binary scale hides both.",
+    "Every non-conforming finding must state when it will surface. That is the field a team actually needs to make a trade-off, and it is this document's main contribution.",
+    "Record the scale assumption at the top. Every conclusion below depends on it, and it is the assumption most likely to change."
+  ],
+  "statusValues": {
+    "conforming": "Meets the guidance; no action needed.",
+    "partial": "Partly in place. Usable now but will not hold at the target scale.",
+    "nonConforming": "Does not meet the guidance. Needs a decision.",
+    "unknown": "Could not be determined from the information available. Must be resolved rather than assumed."
+  },
+  "surfacePoints": [
+    "mid-production",
+    "when a second language is added",
+    "at first content update after launch",
+    "when voice recording begins",
+    "when a second writer joins",
+    "reported by players after launch",
+    "at platform submission",
+    "already surfacing"
+  ],
+  "assessment": {
+    "project": "<project name>",
+    "assessedOn": "2026-08-02",
+    "scaleAssumption": {
+      "currentWordCount": 62000,
+      "targetWordCount": 180000,
+      "countingUnit": "characters",
+      "confidence": "assumed",
+      "notes": "Target is the team's estimate, not measured. Every finding below is graded against the target rather than the current size, because a structure that works at 62k can fail at 180k."
+    },
+    "dimensions": [
+      {
+        "id": 1,
+        "dimension": "Structure pattern matches scale",
+        "status": "nonConforming",
+        "finding": "Predominantly time-cave with no convergence points. Content volume is growing as a power of branch depth.",
+        "impact": "At the target size, per-chapter content would roughly triple relative to a convergent structure, and verification path count becomes intractable.",
+        "effort": "large",
+        "surfacesAt": "mid-production",
+        "reference": "steering/branching-structure.md section 1.2"
+      },
+      {
+        "id": 2,
+        "dimension": "Node identity decoupled from content",
+        "status": "nonConforming",
+        "finding": "Transitions target displayed passage titles.",
+        "impact": "Any title edit silently breaks inbound transitions. Repair cost grows with content volume.",
+        "effort": "medium",
+        "surfacesAt": "already surfacing",
+        "severity": "immediate-red-flag",
+        "reference": "steering/advisory-engagement.md section 0.3"
+      },
+      {
+        "id": 3,
+        "dimension": "Flag naming and declaration",
+        "status": "partial",
+        "finding": "Naming is broadly consistent but there is no central registry.",
+        "impact": "No typo detection, no read-never-written detection. Failures are silent.",
+        "effort": "small",
+        "surfacesAt": "mid-production",
+        "notes": "Small effort, high leverage. Usually the first thing to fix because it unlocks the rest of the checks.",
+        "reference": "steering/flags-and-state.md section 4"
+      },
+      {
+        "id": 4,
+        "dimension": "State space controllability",
+        "status": "nonConforming",
+        "finding": "All 96 flags are global; 31 are read by the ending decision.",
+        "impact": "Ending reachability cannot be exhaustively proved. Thirty-one booleans is far past the tractable range.",
+        "effort": "medium",
+        "surfacesAt": "mid-production",
+        "remedy": "Introduce chapter scope and summarise at convergence points; reduce ending dimensions to 15 or fewer.",
+        "reference": "steering/flags-and-state.md section 5.2"
+      },
+      {
+        "id": 5,
+        "dimension": "Choice consequence completeness",
+        "status": "unknown",
+        "finding": "Cannot be determined without the flag read/write index, which requires the registry from dimension 3.",
+        "impact": "Unknown number of lapsed false choices.",
+        "effort": "unknown",
+        "surfacesAt": "reported by players after launch",
+        "notes": "A dependency, not an omission: this dimension becomes assessable once dimension 3 is fixed. Sequence the roadmap accordingly.",
+        "reference": "steering/choice-consequence.md section 1.2"
+      },
+      {
+        "id": 6,
+        "dimension": "Ending reachability",
+        "status": "nonConforming",
+        "finding": "Ending decisions are scattered across per-node conditionals; no central table exists.",
+        "impact": "Cannot enumerate endings, cannot prove reachability, cannot detect shadowed endings.",
+        "effort": "medium",
+        "surfacesAt": "reported by players after launch",
+        "reference": "steering/endings-and-convergence.md section 4.1"
+      },
+      {
+        "id": 7,
+        "dimension": "Verifiability",
+        "status": "nonConforming",
+        "finding": "No automated checks. Verification is manual playthrough only.",
+        "impact": "Actual coverage is unknown. At the current branch count, manual play cannot cover all ending paths within a week.",
+        "effort": "medium",
+        "surfacesAt": "already surfacing",
+        "notes": "Build this before content scales further. Cost is low now and rises with the defect backlog.",
+        "reference": "steering/verification-policy.md section 0.2"
+      },
+      {
+        "id": 8,
+        "dimension": "Save design",
+        "status": "nonConforming",
+        "finding": "No version field. Saves store chapter display names as text.",
+        "impact": "The next content update risks existing saves, and a second language would show source-language text in the save menu. Neither is hot-fixable once saves exist on player machines.",
+        "effort": "small",
+        "surfacesAt": "at first content update after launch",
+        "severity": "immediate-red-flag",
+        "reference": "steering/save-and-persistence.md sections 2.2 and 3.1"
+      },
+      {
+        "id": 9,
+        "dimension": "Localization readiness",
+        "status": "nonConforming",
+        "finding": "No line IDs. Interpolation uses positional placeholders. Content production is well underway.",
+        "impact": "Adding a language requires retrofitting IDs across 62k characters with content editing frozen throughout, plus rewriting every interpolated sentence.",
+        "effort": "large",
+        "surfacesAt": "when a second language is added",
+        "severity": "immediate-red-flag",
+        "reference": "steering/localization-readiness.md section 1"
+      },
+      {
+        "id": 10,
+        "dimension": "Content pipeline",
+        "status": "partial",
+        "finding": "Source of truth is clear and artifacts are excluded, but paragraphs are single long lines and files are per chapter.",
+        "impact": "A second writer would hit frequent unmergeable conflicts, so added headcount would not convert to output.",
+        "effort": "small",
+        "surfacesAt": "when a second writer joins",
+        "remedy": "Semantic linefeeds and per-scene files. Both are mechanical changes.",
+        "reference": "steering/content-pipeline.md section 3.2"
+      },
+      {
+        "id": 11,
+        "dimension": "Accessibility",
+        "status": "partial",
+        "finding": "Text size is configurable. Typewriter reveal cannot be disabled, and timed choices have no alternative.",
+        "impact": "Timed choices are a hard barrier for some players and are likely to be raised at console submission.",
+        "effort": "small",
+        "surfacesAt": "at platform submission",
+        "reference": "steering/accessibility-and-comfort.md section 3.1"
+      },
+      {
+        "id": 12,
+        "dimension": "Pacing consistency across branches",
+        "status": "unknown",
+        "finding": "Not measured. Requires graph extraction plus per-node word counts.",
+        "impact": "Unknown density gap between routes; both are shipped paths.",
+        "effort": "small",
+        "surfacesAt": "reported by players after launch",
+        "reference": "steering/pacing-and-puzzles.md section 5"
+      }
+    ],
+    "summary": {
+      "conforming": 0,
+      "partial": 3,
+      "nonConforming": 7,
+      "unknown": 2,
+      "immediateRedFlags": 3,
+      "verdict": "Three immediate red flags, all cheaper to fix now than at any later point. The registry in dimension 3 is a prerequisite for assessing dimensions 5 and 12, so it should be sequenced first despite being small.",
+      "notes": "Zero conforming dimensions is normal for a project that reached this size without a structural review. It is not a judgement on the team or the story; see steering/narrative-general.md section 0."
+    }
+  },
+  "lastUpdated": "2026-08-02"
+}

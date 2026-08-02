@@ -1,0 +1,129 @@
+{
+  "templateType": "narrative-adventure-expert/flag-registry-v1",
+  "description": "The single source of truth for every narrative flag in a project. Without a central declaration source, none of the flag consistency checks in steering/verification-policy.md section 4 are possible: typos silently create new variables, deleted read sites are undetectable, and scope violations cannot be found.",
+  "howToUse": [
+    "writtenBy and readBy MUST be produced by a scanning tool, not typed by hand. A hand-maintained index drifts from reality, and a drifted registry is more dangerous than none because it will be trusted.",
+    "CI should fail when content uses a flag that is not registered. The friction is intentional: adding a global flag should cost something, because that cost is far lower than the later audit.",
+    "Expose the meaning field to writers in a readable form. Most cases of writers inventing their own flags happen because they could not find out what already exists."
+  ],
+  "flagEntrySchema": {
+    "name": "Flag name. Must match <domain>_<subject>_<state>, lower snake case. See steering/flags-and-state.md section 2.",
+    "type": "bool | counter | enum | set | number",
+    "enumValues": "Required when type is enum. The complete value domain.",
+    "counterMax": "Recommended when type is counter. An unbounded counter cannot be exhaustively verified.",
+    "scope": "global | chapter | scene | transient",
+    "default": "REQUIRED. This is the value a read-never-written flag resolves to, and it is what makes adding a flag safe for existing saves.",
+    "meaning": "One sentence of narrative meaning, written for the writing team rather than for engineers.",
+    "endingDimension": "true when the ending decision table reads this flag. Keep the total at or below 15 so ending reachability stays exhaustively verifiable.",
+    "persisted": "true when the flag is written to save data. Must be false for tmp_ and debug_ prefixes.",
+    "lifecycle": "declared | active | deprecated",
+    "writtenBy": "TOOL-GENERATED. Node ids that write this flag.",
+    "readBy": "TOOL-GENERATED. Node ids that read this flag.",
+    "supersededBy": "Optional. When semantics changed, the new flag that replaces this one. Never repurpose a flag name in place; that produces a silent error that passes every type check."
+  },
+  "domainPrefixes": {
+    "quest_": { "usage": "Quest and event completion state", "typicalScope": "global" },
+    "trust_": { "usage": "Character relationship and affinity", "typicalScope": "global" },
+    "knowledge_": { "usage": "Information the player character knows", "typicalScope": "global" },
+    "world_": { "usage": "Permanent changes to the world", "typicalScope": "global" },
+    "item_": { "usage": "Possessions the narrative needs to read. Usually owned by the game layer", "typicalScope": "global" },
+    "ch01_": { "usage": "Chapter-internal state. Prefix carries the chapter number", "typicalScope": "chapter" },
+    "scene_": { "usage": "Scene-internal state", "typicalScope": "scene" },
+    "tmp_": { "usage": "Transient. Explicitly never persisted", "typicalScope": "transient" },
+    "end_": { "usage": "Ending decision dimensions. Must also appear in the ending matrix", "typicalScope": "global" },
+    "debug_": { "usage": "Debug only. Must not be read by production content", "typicalScope": "transient" }
+  },
+  "flags": [
+    {
+      "name": "quest_mira_rescued",
+      "type": "enum",
+      "enumValues": ["not_met", "failed", "saved_costly", "saved_clean"],
+      "scope": "global",
+      "default": "not_met",
+      "meaning": "Whether and how the player resolved Mira's situation in the second chapter.",
+      "endingDimension": true,
+      "persisted": true,
+      "lifecycle": "active",
+      "writtenBy": ["ch02_bridge_choice", "ch02_bridge_timeout"],
+      "readBy": ["ch03_market_intro", "ch05_absence", "ending_decision_table"],
+      "notes": "Declared as an enum rather than a bool from the start. The question 'how did you save her' arrives in almost every project that begins with 'did you save her', and upgrading a bool later means changing every read site plus migrating existing saves. See steering/flags-and-state.md section 6.2."
+    },
+    {
+      "name": "trust_mira_tier",
+      "type": "enum",
+      "enumValues": ["hostile", "wary", "warm", "bonded"],
+      "scope": "global",
+      "default": "wary",
+      "meaning": "Mira's disposition toward the player, in four discrete levels.",
+      "endingDimension": true,
+      "persisted": true,
+      "lifecycle": "active",
+      "writtenBy": ["ch02_end_summary", "ch04_end_summary"],
+      "readBy": ["ch03_market_intro", "ch06_confession", "ending_decision_table"],
+      "notes": "Summarised at each chapter end from the chapter-scoped interaction counter. Discrete tiers rather than a continuous number, because a continuous value cannot be exhaustively verified and writers only produce content for a handful of levels anyway."
+    },
+    {
+      "name": "ch02_mira_points",
+      "type": "counter",
+      "counterMax": 6,
+      "scope": "chapter",
+      "default": 0,
+      "meaning": "Interaction points accumulated with Mira within chapter two only.",
+      "endingDimension": false,
+      "persisted": true,
+      "lifecycle": "active",
+      "writtenBy": ["ch02_greeting", "ch02_market_help", "ch02_bridge_choice"],
+      "readBy": ["ch02_end_summary"],
+      "notes": "Chapter scope is what keeps verification tractable: this flag is summarised into trust_mira_tier at the chapter end and never read again, so it does not enter the cross-chapter state space. See steering/verification-policy.md section 3.5."
+    },
+    {
+      "name": "world_bridge_collapsed",
+      "type": "bool",
+      "scope": "global",
+      "default": false,
+      "meaning": "The river bridge is destroyed and cannot be crossed for the rest of the story.",
+      "endingDimension": false,
+      "persisted": true,
+      "lifecycle": "active",
+      "writtenBy": ["ch02_bridge_choice"],
+      "readBy": ["ch03_travel_options", "ch07_return"],
+      "notes": "A genuine binary fact, so bool is the correct type here. Not every flag needs to be an enum."
+    },
+    {
+      "name": "tmp_dialogue_retry",
+      "type": "bool",
+      "scope": "transient",
+      "default": false,
+      "meaning": "Marks that the player re-entered a conversation within the same scene.",
+      "endingDimension": false,
+      "persisted": false,
+      "lifecycle": "active",
+      "writtenBy": ["ch03_market_intro"],
+      "readBy": ["ch03_market_intro"],
+      "notes": "persisted is false, and a verifier should assert that no tmp_ flag appears in the save serialisation range."
+    },
+    {
+      "name": "quest_mira_saved",
+      "type": "bool",
+      "scope": "global",
+      "default": false,
+      "meaning": "DEPRECATED. The original binary form of the rescue outcome.",
+      "endingDimension": false,
+      "persisted": true,
+      "lifecycle": "deprecated",
+      "supersededBy": "quest_mira_rescued",
+      "writtenBy": [],
+      "readBy": ["ch05_absence"],
+      "notes": "Removal is in progress. One read site remains, which is exactly what the registry is for: the verifier lists it so it can be cleared. Follow the seven-step removal order in steering/flags-and-state.md section 7, and remember step seven, which is to ignore this field explicitly in save migration."
+    }
+  ],
+  "invariants": [
+    "Every flag has a default. Adding a new flag is then safe for existing saves without a migration step.",
+    "Flags with the tmp_ or debug_ prefix have persisted set to false.",
+    "The count of flags with endingDimension true is at or below 15.",
+    "No flag name is reused with different semantics. Semantic changes create a new flag and set supersededBy on the old one.",
+    "No chapter-scoped flag is read outside its own chapter. This is checkable from the ch<nn>_ prefix.",
+    "Flag names are positively phrased. No not_ prefixes, because nested negation in conditions is a reliable source of logic errors."
+  ],
+  "lastUpdated": "2026-08-02"
+}

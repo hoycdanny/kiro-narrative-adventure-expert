@@ -1,0 +1,135 @@
+{
+  "templateType": "narrative-adventure-expert/workflow-v1",
+  "workflowId": "pre-release-verification",
+  "name": "Pre-release verification pass",
+  "description": "The full verification sweep to run before a release or a content update. Ordered so that cheap checks with broad coverage run first, and expensive ones only after the structure is known to be sound.",
+  "whenToUse": "Before every release and before every post-launch content update. The content update case matters more, because it is the one that can break saves already on player machines.",
+  "estimatedEffort": "static layers run in minutes; traversal and migration layers in tens of minutes; manual read-through is a separate scheduled activity",
+  "layers": [
+    {
+      "layer": 1,
+      "name": "Static structural",
+      "runsIn": "seconds",
+      "gate": "blocking",
+      "checks": [
+        { "check": "optimistic reachability", "blockingFinding": "orphan subgraphs", "reference": "steering/verification-policy.md section 3.1" },
+        { "check": "dead-end detection", "blockingFinding": "no-outgoing nodes that are not endings", "reference": "steering/verification-policy.md section 3.2" },
+        { "check": "all-guarded node review", "blockingFinding": "node with no unconditional exit", "severity": "warning" },
+        { "check": "flag consistency", "blockingFinding": "undeclared flags, read-never-written", "reference": "steering/verification-policy.md section 4" },
+        { "check": "scope violations", "blockingFinding": "chapter-scoped flag read cross-chapter" },
+        { "check": "transient flags excluded from save", "blockingFinding": "tmp_ or debug_ flag in save range" },
+        { "check": "naming and convention lint", "blockingFinding": "errors only; warnings reported" },
+        { "check": "line ID presence", "blockingFinding": "translatable string without an ID" },
+        { "check": "ending nodes marked", "blockingFinding": "unmarked terminal node", "notes": "If this fails, dead-end detection above is unreliable, because endings and dead ends are indistinguishable on the graph." }
+      ]
+    },
+    {
+      "layer": 2,
+      "name": "Decision table static checks",
+      "runsIn": "seconds",
+      "gate": "blocking",
+      "checks": [
+        { "check": "completeness", "blockingFinding": "no unconditional fallback rule", "reference": "steering/verification-policy.md section 5.1" },
+        { "check": "shadowing", "blockingFinding": "an ending that no state can reach because earlier rules cover it" },
+        { "check": "over-broad", "blockingFinding": "none", "severity": "warning", "notes": "A single non-fallback rule covering more than 60 percent is a design signal, not a defect." },
+        { "check": "dimension integrity", "blockingFinding": "an ending condition reads a flag with no write site" },
+        { "check": "dimension count cap", "blockingFinding": "none", "severity": "warning", "notes": "Above 15 dimensions, layer 3 reachability stops being exhaustive." }
+      ],
+      "notes": "This layer needs no graph traversal and is nearly free. Run it before layer 3."
+    },
+    {
+      "layer": 3,
+      "name": "State exploration",
+      "runsIn": "minutes",
+      "gate": "blocking",
+      "checks": [
+        { "check": "ending reachability with example paths", "blockingFinding": "an ending with no reachable satisfying state", "reference": "steering/verification-policy.md section 5.2" },
+        { "check": "inescapable cycle detection", "blockingFinding": "a cycle with no choice and no flag write", "reference": "steering/verification-policy.md section 3.4" },
+        { "check": "clue availability on all paths", "blockingFinding": "a path reaching a puzzle without its required clues", "reference": "steering/pacing-and-puzzles.md section 3.2" },
+        { "check": "first-playthrough verification", "blockingFinding": "dead end reachable with nothing unlocked", "notes": "The most important unlock level to verify, because every player experiences it. Verifying only the fully unlocked state is a common omission." },
+        { "check": "per-region verification", "blockingFinding": "region-specific dead end", "runIf": "region-conditional content exists" }
+      ]
+    },
+    {
+      "layer": 4,
+      "name": "Choice and consequence analysis",
+      "runsIn": "minutes",
+      "gate": "mixed",
+      "checks": [
+        { "check": "consequence signature analysis", "blockingFinding": "complete false choices", "reference": "steering/choice-consequence.md section 1.2" },
+        { "check": "lapsed false choices", "blockingFinding": "a choice writing a flag that is read nowhere" },
+        { "check": "expressive choice wording", "blockingFinding": "wording promising a consequence that does not exist" },
+        { "check": "long-range consequence callbacks", "blockingFinding": "none", "severity": "warning", "notes": "An ending-dimension flag with more than two chapters between write and read and no callback is structurally present but experientially absent." },
+        { "check": "option judgement basis", "blockingFinding": "none", "severity": "warning", "notes": "Flag for writer review only." }
+      ]
+    },
+    {
+      "layer": 5,
+      "name": "Save and migration",
+      "runsIn": "minutes",
+      "gate": "blocking",
+      "checks": [
+        { "check": "save version fields present", "blockingFinding": "missing saveVersion or contentVersion" },
+        { "check": "no display text in saves", "blockingFinding": "any text field in save data" },
+        { "check": "migration on all historic samples", "blockingFinding": "load failure or unexpected flag values", "reference": "steering/save-and-persistence.md section 3.4" },
+        { "check": "post-migration ending reachability", "blockingFinding": "a migrated state that can reach no ending", "notes": "The most valuable and most often skipped check in this layer. Migration can produce a state that is legal but terminal-free, and that only surfaces when a player reaches the late game." },
+        { "check": "node id mapping coverage", "blockingFinding": "a save position pointing at a removed node with no mapping", "runIf": "node ids changed since the last release" }
+      ]
+    },
+    {
+      "layer": 6,
+      "name": "Traversal sampling",
+      "runsIn": "can be long",
+      "gate": "reported",
+      "checks": [
+        { "check": "seeded random traversal", "output": "node coverage, ending distribution, path length distribution, runtime errors", "reference": "steering/verification-policy.md section 6.3" },
+        { "check": "fallback ending reach rate", "output": "percentage", "notes": "If the fallback is reached by most playthroughs, it is the de facto main ending and should have matching content investment." },
+        { "check": "skip versus normal flag parity", "blockingFinding": "differing final flag state", "notes": "Run the same path with normal playback and with skip enabled, then compare full flag state. Cheap to implement and catches a defect class that only appears when players use skip.", "reference": "steering/pacing-and-puzzles.md section 6" },
+        { "check": "missing voice assets", "blockingFinding": "a line tagged for voice with no file", "runIf": "voice acting exists", "notes": "Missing voice presents as silence, which testers routinely miss." },
+        { "check": "orphan voice assets", "output": "list", "runIf": "voice acting exists" }
+      ]
+    },
+    {
+      "layer": 7,
+      "name": "Presentation and compliance",
+      "runsIn": "minutes plus manual review",
+      "gate": "mixed",
+      "checks": [
+        { "check": "subtitle line and character limits", "blockingFinding": "none", "severity": "warning", "reference": "steering/accessibility-and-comfort.md section 2.1" },
+        { "check": "pseudo-localization build", "output": "overflow, clipping, missing glyphs, un-externalised strings" },
+        { "check": "placeholder integrity across all languages", "blockingFinding": "placeholder set mismatch between source and target" },
+        { "check": "timed choice alternative present", "blockingFinding": "timed choice with no alternative and no verified timeout path" },
+        { "check": "typewriter disable available", "blockingFinding": "none", "severity": "warning" },
+        { "check": "content declaration generated from tags", "blockingFinding": "none", "notes": "Confirm the declaration covers every branch, not only the main path. Rating questionnaires are content-based." },
+        { "check": "content warning coverage per chapter", "blockingFinding": "a chapter with tagged content and no warning entry" }
+      ]
+    },
+    {
+      "layer": 8,
+      "name": "Human review",
+      "runsIn": "scheduled activity",
+      "gate": "sign-off",
+      "checks": [
+        { "check": "pacing chart review with the writing team", "reference": "steering/pacing-and-puzzles.md section 1.2" },
+        { "check": "branch density gap confirmation", "notes": "Exclude branches tagged type:early_exit, or the report fills with false positives." },
+        { "check": "full read-through for tone and character voice" },
+        { "check": "puzzle derivation review", "notes": "Confirm each puzzle documents which in-game information the solution derives from. This is the moon-logic control and cannot be automated." },
+        { "check": "fallback ending content adequacy", "notes": "Judge against the measured reach rate from layer 6." }
+      ]
+    }
+  ],
+  "ordering": "Run layers 1 and 2 first: they are fast and they gate the reliability of later layers. Layer 3 depends on layer 1 producing a valid graph and layer 2 producing a sound decision table. Layer 8 is scheduled separately and must not be treated as spare-time work.",
+  "gatingPolicy": {
+    "blocksRelease": ["layer 1 errors", "layer 2 errors", "layer 3 findings", "layer 5 findings", "layer 4 false choice findings", "layer 7 timed choice and placeholder findings"],
+    "reportedNotBlocking": ["layer 1 warnings", "layer 4 callback and wording warnings", "layer 6 outputs", "layer 7 warnings"],
+    "existingProjectPolicy": "For a project that cannot reach zero, gate on the trend rather than the absolute count. Counts that do not increase is achievable; zero on day one usually is not.",
+    "reference": "steering/verification-policy.md section 6.2"
+  },
+  "outputs": [
+    "templates/audits/branch-audit.json",
+    "templates/audits/choice-audit.json",
+    "templates/audits/ending-matrix.json",
+    "templates/audits/content-declaration.json"
+  ],
+  "lastUpdated": "2026-08-02"
+}

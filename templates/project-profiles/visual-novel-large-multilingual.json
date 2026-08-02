@@ -1,0 +1,110 @@
+{
+  "templateType": "narrative-adventure-expert/project-profile-v1",
+  "profileId": "visual-novel-large-multilingual",
+  "name": "Large multilingual visual novel (reference profile)",
+  "description": "Reference profile for a long-form visual novel shipping in several languages with voice acting. This is the configuration where every decision in the steering files matters, so it doubles as a worked example of a fully specified profile.",
+  "genre": { "value": "visual-novel", "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+  "scale": {
+    "wordCountEstimate": { "value": 220000, "status": "assumed", "rationale": "Six hours single playthrough at measured rate, times 1.5 branch redundancy.", "reversibility": "cheap" },
+    "countingUnit": { "value": "characters", "status": "decided", "rationale": "Source language is Traditional Chinese.", "reversibility": "cheap" },
+    "consumptionRateMeasured": { "value": true, "status": "decided", "rationale": "Ten-minute measurement with typewriter effect and voice at target speed.", "reversibility": "cheap" },
+    "targetPlaythroughHours": { "value": 6, "status": "assumed", "reversibility": "cheap" }
+  },
+  "tooling": {
+    "narrativeTool": { "value": "renpy", "status": "decided", "rationale": "Visual novel form; built-in save, rollback and translation extraction outweigh the engine lock-in.", "reversibility": "irreversible-once-assets-exist" },
+    "enginePlatform": { "value": "Ren'Py runtime, PC and Switch", "status": "decided", "reversibility": "costly" },
+    "singleSourceOfTruth": { "value": "Ren'Py .rpy files under version control", "status": "decided", "reversibility": "costly" }
+  },
+  "structure": {
+    "pattern": { "value": "mixed", "status": "decided", "rationale": "Branch-and-bottleneck across chapters, weave inside dialogue, route separation in the final chapter only.", "reversibility": "costly" },
+    "convergenceGranularity": { "value": "one convergence point per chapter, 12 chapters", "status": "decided", "reversibility": "costly" },
+    "branchRedundancy": { "value": 0.5, "status": "assumed", "rationale": "Derived from branch-and-bottleneck with moderate in-chapter branching.", "reversibility": "cheap" }
+  },
+  "state": {
+    "flagRegistryExists": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "namingConvention": { "value": "<domain>_<subject>_<state>, lower snake case", "status": "decided", "reversibility": "costly" },
+    "scopeLayersUsed": { "value": ["global", "chapter", "scene", "transient"], "status": "decided", "reversibility": "costly" },
+    "chapterEndHandlingDefined": { "value": true, "status": "decided", "rationale": "Each chapter ends with an explicit promote/summarise/drop block.", "reversibility": "costly" },
+    "endingDimensionCount": { "value": 9, "status": "decided", "rationale": "Under the 15 limit, so ending reachability is exhaustively verifiable.", "reversibility": "costly" },
+    "renpyDefaultUsedForAllState": { "value": true, "status": "decided", "rationale": "Required for save compatibility. See steering/flags-and-state.md section 8.", "reversibility": "cheap" }
+  },
+  "endings": {
+    "convergenceStrategy": { "value": "chapter-convergence with route separation in the final chapter", "status": "decided", "reversibility": "costly" },
+    "majorEndings": { "value": 4, "status": "decided", "reversibility": "costly" },
+    "variantEndings": { "value": 6, "status": "decided", "reversibility": "cheap" },
+    "earlyExits": { "value": 5, "status": "decided", "reversibility": "cheap" },
+    "decisionTableCentralised": { "value": true, "status": "decided", "reversibility": "costly" },
+    "fallbackEndingIsDesigned": { "value": true, "status": "decided", "rationale": "The fallback is the most reached ending in playtests, so it received full content investment.", "reversibility": "costly" },
+    "routeLocking": { "value": "true ending requires two prior completions", "status": "decided", "reversibility": "costly" }
+  },
+  "save": {
+    "versionFieldPresent": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "narrativePositionRepresentation": { "value": "Ren'Py runtime state plus a safe-point record (chapter id and flag snapshot)", "status": "decided", "rationale": "Dual-track so content updates degrade to chapter restart rather than failing to load.", "reversibility": "irreversible-once-assets-exist" },
+    "textStoredInSave": { "value": false, "status": "decided", "rationale": "IDs only; display names resolved at load time per language.", "reversibility": "irreversible-once-assets-exist" },
+    "crossPlaythroughStateSeparate": { "value": true, "status": "decided", "rationale": "Unlocks and seen-endings must survive save slot deletion.", "reversibility": "irreversible-once-assets-exist" },
+    "readLineTrackingGranularity": { "value": "line-level bitset", "status": "decided", "rationale": "Required for skip-read-only on replay. About 30 KB at this scale.", "reversibility": "costly" },
+    "migrationSamplesRetainedPerRelease": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "localization": {
+    "targetLanguages": { "value": ["zh-TW", "en", "ja", "ko"], "status": "decided", "reversibility": "costly" },
+    "lineIdMechanism": { "value": "Ren'Py translation extraction, with source text frozen per chapter before translation", "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "insertablePatternListExists": { "value": true, "status": "decided", "rationale": "Defined jointly by writing, engineering and localization before production.", "reversibility": "irreversible-once-assets-exist" },
+    "namedPlaceholdersOnly": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "pluralHandling": { "value": "ICU plural; no singular/plural binary", "status": "decided", "reversibility": "costly" },
+    "pseudoLocalizationInCI": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "uiExpansionBudget": { "value": "containers sized by character limit with scroll fallback; fixed-size buttons carry loc:maxlen tags", "status": "decided", "reversibility": "costly" }
+  },
+  "accessibility": {
+    "textSizeConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "typewriterDisableable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "autoAdvanceSpeedConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "timedChoices": { "value": "present, with timeout-selects-default and adjustable multiplier", "status": "decided", "rationale": "Timeout default is a designed narrative option, not a failure state.", "reversibility": "costly" },
+    "contentWarningsFromTags": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "perLanguageFontBaseline": { "value": true, "status": "decided", "rationale": "CJK requires larger baseline size and line height than Latin.", "reversibility": "cheap" }
+  },
+  "pipeline": {
+    "writerCount": { "value": 3, "status": "decided", "reversibility": "cheap" },
+    "divisionOfLabour": { "value": "by chapter, plus one writer dedicated to callbacks and variants", "status": "decided", "reversibility": "cheap" },
+    "semanticLinefeeds": { "value": true, "status": "decided", "rationale": "One sentence per line; large reduction in merge conflicts.", "reversibility": "cheap" },
+    "fileGranularity": { "value": "one scene per file", "status": "decided", "reversibility": "cheap" },
+    "buildArtifactsVersioned": { "value": false, "status": "decided", "reversibility": "cheap" },
+    "voiceActing": { "value": "full voice, source language and Japanese", "status": "decided", "rationale": "Text freeze per chapter before recording. Raises text change cost by an order of magnitude.", "reversibility": "irreversible-once-assets-exist" },
+    "assetAssociationByLineId": { "value": true, "status": "decided", "reversibility": "costly" },
+    "characterAddressTableChecked": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "verification": {
+    "narrativeGraphExtractable": { "value": "partial", "status": "assumed", "rationale": "Ren'Py dynamic jumps cannot be statically resolved; those sites are declared as unverifiable regions.", "reversibility": "costly" },
+    "endingsExplicitlyMarked": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "automatedChecks": {
+      "value": [
+        "optimistic-reachability",
+        "dead-end-detection",
+        "orphan-detection",
+        "flag-consistency",
+        "ending-decision-table-completeness",
+        "ending-shadowing",
+        "ending-reachability",
+        "skip-vs-normal-flag-parity",
+        "clue-availability-on-all-paths",
+        "pseudo-localization-build"
+      ],
+      "status": "decided",
+      "reversibility": "cheap"
+    },
+    "randomTraversalSeeded": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "ciFailureGrading": { "value": "orphans and dead ends block merge; declared-unused does not", "status": "decided", "reversibility": "cheap" }
+  },
+  "openDecisions": [
+    {
+      "field": "scale.wordCountEstimate",
+      "blocks": "Final ending count and per-route budget.",
+      "triggerCondition": "Confirm after chapter 3 ships, by extrapolating actual per-chapter word count."
+    },
+    {
+      "field": "verification.narrativeGraphExtractable",
+      "blocks": "Full ending reachability proof; currently partial.",
+      "triggerCondition": "Before content exceeds 100k characters, replace dynamic jumps with table-driven jumps."
+    }
+  ],
+  "lastUpdated": "2026-08-02"
+}

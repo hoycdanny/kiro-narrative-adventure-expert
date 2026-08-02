@@ -1,0 +1,115 @@
+{
+  "templateType": "narrative-adventure-expert/project-profile-v1",
+  "profileId": "dialogue-system-in-rpg",
+  "name": "Dialogue system inside a larger game (reference profile)",
+  "description": "Reference profile for a dialogue system embedded in an RPG or action game. The dominant concern is the seam between the dialogue system and the game systems, not the dialogue tree itself. See steering/dialogue-trees.md section 5.",
+  "genre": { "value": "dialogue-system-in-larger-game", "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+  "scale": {
+    "wordCountEstimate": { "value": 130000, "status": "assumed", "rationale": "Main quest dialogue plus companion barks. Barks are the larger half and grow late.", "reversibility": "cheap" },
+    "countingUnit": { "value": "words", "status": "decided", "reversibility": "cheap" },
+    "consumptionRateMeasured": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "targetPlaythroughHours": { "value": 30, "status": "assumed", "rationale": "Mostly non-narrative gameplay; dialogue is a fraction of playtime.", "reversibility": "cheap" }
+  },
+  "tooling": {
+    "narrativeTool": { "value": "ink", "status": "decided", "rationale": "Weave for high-density conversation, tunnels for reusable exchanges, and low engine coupling so the content outlives engine decisions.", "reversibility": "costly" },
+    "enginePlatform": { "value": "Unity, PC and console", "status": "decided", "reversibility": "costly" },
+    "singleSourceOfTruth": { "value": ".ink files under version control; compiled story.json is a build artifact", "status": "decided", "reversibility": "costly" }
+  },
+  "structure": {
+    "pattern": { "value": "mixed", "status": "decided", "rationale": "Quest gates at the macro level, hub-and-spoke per settlement, weave inside conversation, floating modules for ambient barks only.", "reversibility": "costly" },
+    "convergenceGranularity": { "value": "one gate per quest act; conversations converge within three lines", "status": "decided", "reversibility": "costly" },
+    "branchRedundancy": { "value": 0.35, "status": "assumed", "reversibility": "cheap" }
+  },
+  "state": {
+    "flagRegistryExists": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "namingConvention": { "value": "<domain>_<subject>_<state>, lower snake case", "status": "decided", "reversibility": "costly" },
+    "scopeLayersUsed": { "value": ["global", "scene", "transient"], "status": "decided", "rationale": "Ink temp variables carry the scene and transient scopes natively.", "reversibility": "costly" },
+    "chapterEndHandlingDefined": { "value": true, "status": "decided", "rationale": "Quest gates summarise per-spoke completion into a count plus a small number of promoted flags.", "reversibility": "costly" },
+    "endingDimensionCount": { "value": 12, "status": "decided", "rationale": "Faction standing plus companion outcomes. Under the 15 limit.", "reversibility": "costly" },
+    "stateOwnershipDocumented": { "value": true, "status": "decided", "rationale": "Narrative layer owns quest, trust, knowledge and world flags. Game layer owns inventory, level and position. Requests cross the boundary via commands, never direct writes.", "reversibility": "costly" },
+    "interfaceMode": { "value": "command-and-query via Ink EXTERNAL functions", "status": "decided", "rationale": "Chosen for testability: every EXTERNAL has a stub so dialogue can be traversed in CI without the game running.", "reversibility": "costly" },
+    "queriesArePure": { "value": true, "status": "decided", "rationale": "Option conditions are evaluated multiple times per presentation; side effects would fire repeatedly.", "reversibility": "costly" },
+    "commandFailureBehaviourDefined": { "value": "returns a result the dialogue can branch on; never silently ignored", "status": "decided", "reversibility": "costly" }
+  },
+  "endings": {
+    "convergenceStrategy": { "value": "chapter-convergence", "status": "decided", "rationale": "Endings are epilogue slices assembled from faction and companion outcomes rather than separate final chapters.", "reversibility": "costly" },
+    "majorEndings": { "value": 3, "status": "decided", "reversibility": "costly" },
+    "variantEndings": { "value": 8, "status": "decided", "rationale": "Epilogue slices per companion, combined at runtime.", "reversibility": "cheap" },
+    "earlyExits": { "value": 2, "status": "decided", "reversibility": "cheap" },
+    "decisionTableCentralised": { "value": true, "status": "decided", "reversibility": "costly" },
+    "fallbackEndingIsDesigned": { "value": true, "status": "decided", "reversibility": "costly" },
+    "routeLocking": { "value": "none", "status": "decided", "reversibility": "cheap" }
+  },
+  "save": {
+    "versionFieldPresent": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "narrativePositionRepresentation": { "value": "node id plus a safe-point record; the full Ink state is stored only for mid-conversation saves", "status": "decided", "rationale": "Ink state.ToJson() serialises the callstack, which binds the save to script structure. The dual-track record lets content updates degrade gracefully. See steering/save-and-persistence.md section 4.2.", "reversibility": "irreversible-once-assets-exist" },
+    "textStoredInSave": { "value": false, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "crossPlaythroughStateSeparate": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "readLineTrackingGranularity": { "value": "none", "status": "decided", "rationale": "Ink visit counts cover the replay needs here; line-level read tracking is not worth the save size.", "reversibility": "cheap" },
+    "visitCountsStoredSparsely": { "value": true, "status": "decided", "rationale": "Most nodes are never visited in a single playthrough.", "reversibility": "costly" },
+    "migrationSamplesRetainedPerRelease": { "value": true, "status": "decided", "rationale": "Critical here: this title ships post-launch content updates, so every update risks existing saves.", "reversibility": "cheap" }
+  },
+  "localization": {
+    "targetLanguages": { "value": ["en", "zh-TW", "zh-CN", "ja", "ko", "de", "fr", "es-419", "pt-BR", "ru"], "status": "decided", "reversibility": "costly" },
+    "lineIdMechanism": { "value": "custom: Ink tags carrying id:<random>, with an extraction tool producing the string table", "status": "decided", "rationale": "Ink has no built-in line ID mechanism, so this had to be built before content production. See steering/localization-readiness.md section 2.2.", "reversibility": "irreversible-once-assets-exist" },
+    "insertablePatternListExists": { "value": true, "status": "decided", "rationale": "Essential here: item, location and character names are inserted constantly, and Russian case variation makes free interpolation untranslatable.", "reversibility": "irreversible-once-assets-exist" },
+    "namedPlaceholdersOnly": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "pluralHandling": { "value": "ICU plural", "status": "decided", "rationale": "Russian requires few and many categories that a singular/plural binary cannot express.", "reversibility": "costly" },
+    "pseudoLocalizationInCI": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "uiExpansionBudget": { "value": "dialogue box scrolls; option buttons carry loc:maxlen and are capped at one line", "status": "decided", "reversibility": "costly" }
+  },
+  "accessibility": {
+    "textSizeConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "typewriterDisableable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "autoAdvanceSpeedConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "timedChoices": { "value": "present in combat dialogue, with timeout-selects-default and an option to disable timing", "status": "decided", "reversibility": "costly" },
+    "speakerNameShownForNewSpeaker": { "value": true, "status": "decided", "rationale": "Multi-companion conversations make this mandatory, and colour alone is not sufficient.", "reversibility": "cheap" },
+    "subtitleLineLimitsEnforced": { "value": true, "status": "decided", "rationale": "40 characters per line and two lines per subtitle, checked in CI against the source language.", "reversibility": "cheap" },
+    "contentWarningsFromTags": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "perLanguageFontBaseline": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "pipeline": {
+    "writerCount": { "value": 4, "status": "decided", "reversibility": "cheap" },
+    "divisionOfLabour": { "value": "by character; one writer owns all companion barks", "status": "decided", "rationale": "By-character division suits a companion-driven game and avoids the route density gap that by-route division causes.", "reversibility": "cheap" },
+    "semanticLinefeeds": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "fileGranularity": { "value": "one quest per file; one file per companion for barks", "status": "decided", "reversibility": "cheap" },
+    "buildArtifactsVersioned": { "value": false, "status": "decided", "rationale": "story.json is a build artifact.", "reversibility": "cheap" },
+    "voiceActing": { "value": "full voice, English and Japanese", "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "assetAssociationByLineId": { "value": true, "status": "decided", "reversibility": "costly" },
+    "characterAddressTableChecked": { "value": true, "status": "decided", "rationale": "Four writers and many companions; address consistency is the most common defect and it is machine checkable.", "reversibility": "cheap" }
+  },
+  "verification": {
+    "narrativeGraphExtractable": { "value": true, "status": "decided", "rationale": "Extracted from compiled story.json; the parser checks the inkVersion field.", "reversibility": "cheap" },
+    "endingsExplicitlyMarked": { "value": true, "status": "decided", "rationale": "Convention: terminal nodes use the end_ prefix.", "reversibility": "cheap" },
+    "unverifiableRegionsDeclared": { "value": "ambient bark modules; they write no ending-dimension flags", "status": "decided", "rationale": "Floating modules have no fixed topology, so they are excluded from reachability and constrained from writing ending state. See steering/verification-policy.md section 7.", "reversibility": "costly" },
+    "externalFunctionStubsExist": { "value": true, "status": "decided", "rationale": "Without stubs the dialogue cannot be traversed in CI at all.", "reversibility": "costly" },
+    "automatedChecks": {
+      "value": [
+        "optimistic-reachability",
+        "dead-end-detection",
+        "orphan-detection",
+        "flag-consistency",
+        "false-choice-signature-analysis",
+        "deferred-consequence-callback-audit",
+        "ending-decision-table-completeness",
+        "ending-shadowing",
+        "ending-reachability",
+        "save-migration-on-historic-samples",
+        "subtitle-line-limits",
+        "pseudo-localization-build"
+      ],
+      "status": "decided",
+      "reversibility": "cheap"
+    },
+    "randomTraversalSeeded": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "ciFailureGrading": { "value": "orphans, dead ends, undeclared flags and read-never-written block merge; declared-unused and write-never-read warn", "status": "decided", "reversibility": "cheap" }
+  },
+  "openDecisions": [
+    {
+      "field": "scale.wordCountEstimate",
+      "blocks": "Bark budget and the localization cost estimate across ten languages.",
+      "triggerCondition": "Confirm before the first translation batch is commissioned; bark volume historically grows late and drives per-language cost."
+    }
+  ],
+  "lastUpdated": "2026-08-02"
+}

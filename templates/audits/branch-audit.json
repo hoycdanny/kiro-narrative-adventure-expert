@@ -1,0 +1,134 @@
+{
+  "templateType": "narrative-adventure-expert/branch-audit-v1",
+  "description": "Output format for the structural verification pass: reachability, dead ends, orphans, loops and flag consistency. This is a report template, not a checker. The algorithms are in steering/verification-policy.md sections 3 and 4; running them requires code.",
+  "howToUse": [
+    "Produce this on every commit. The static structural layer should complete in seconds.",
+    "Grade findings. no-outgoing dead ends and orphan subgraphs block merge; declared-unused flags do not. Treating everything as blocking is how teams end up disabling the check.",
+    "Report file and line alongside node id. Writers need to jump to the problem, not look it up.",
+    "For an existing project that cannot reach zero, gate on the trend. Counts that do not increase is an achievable target; zero on day one usually is not."
+  ],
+  "graphModel": {
+    "nodeCount": 1284,
+    "transitionCount": 2011,
+    "entryPoints": {
+      "production": ["ch01_open"],
+      "chapterStarts": ["ch02_arrival", "ch03_market", "ch04_ridge", "ch05_absence"],
+      "debug": ["debug_scene_select"],
+      "notes": "Verification uses production plus chapterStarts. Including debug entries would mask real orphans; excluding chapter starts would produce false orphans when chapter select is a shipped feature. See steering/verification-policy.md section 3.3."
+    },
+    "terminalNodes": 16,
+    "terminalMarkerConvention": "node id begins with end_"
+  },
+  "reachability": {
+    "method": "optimistic",
+    "reachableCount": 1279,
+    "interpretation": "Optimistic reachability ignores guards, so this is an upper bound. Nodes outside it are definitely orphans, and that conclusion is exact. Nodes inside it are not guaranteed reachable.",
+    "orphans": [
+      {
+        "kind": "subgraph",
+        "nodes": ["ch04_cellar_intro", "ch04_cellar_search", "ch04_cellar_exit"],
+        "wordCount": 1840,
+        "severity": "error",
+        "diagnosis": "Entry transition from ch04_ridge was removed in commit 8f21ac; the subgraph is intact but has no inbound edge.",
+        "notes": "Orphan subgraphs matter more than single orphan nodes because they represent wasted written content. Check these first."
+      },
+      {
+        "kind": "single",
+        "nodes": ["ch02_old_greeting"],
+        "wordCount": 60,
+        "severity": "warning",
+        "diagnosis": "Superseded by ch02_greeting; leftover from a rewrite. Safe to delete."
+      }
+    ]
+  },
+  "deadEnds": [
+    {
+      "node": "ch03_alley_confront",
+      "kind": "no-outgoing",
+      "severity": "error",
+      "diagnosis": "Not marked as an ending and has no outbound transition. Either an unfinished placeholder or a missing divert."
+    },
+    {
+      "node": "ch05_gate_check",
+      "kind": "all-guarded",
+      "severity": "warning",
+      "guards": ["hasItem(\"pass\")", "trust_mira_tier >= warm"],
+      "diagnosis": "Every outbound transition is conditional. A player with neither the pass nor sufficient trust is stuck. Add an unconditional fallback.",
+      "notes": "all-guarded is the most common source of real soft-locks. It corresponds to the principle that the default path must be a designed object. See steering/narrative-general.md section 5."
+    }
+  ],
+  "loops": {
+    "stronglyConnectedComponents": 7,
+    "byDesign": 6,
+    "findings": [
+      {
+        "nodes": ["ch06_corridor_a", "ch06_corridor_b"],
+        "severity": "warning",
+        "writesFlags": false,
+        "offersChoice": false,
+        "diagnosis": "A cycle with no player choice and no flag write cannot be exited once entered.",
+        "notes": "Cycles are not defects in themselves. Hub structures are cyclic by design. The defect is a cycle the player cannot leave. See steering/verification-policy.md section 3.4."
+      }
+    ]
+  },
+  "flagConsistency": {
+    "declaredCount": 214,
+    "undeclared": [
+      {
+        "flag": "quest_mira_recued",
+        "severity": "error",
+        "usedBy": ["ch05_absence"],
+        "diagnosis": "Almost certainly a typo for quest_mira_rescued. Without the registry check this would have created a second variable that silently resolves to its default forever."
+      }
+    ],
+    "readNeverWritten": [
+      {
+        "flag": "knowledge_sister_alive",
+        "severity": "error",
+        "readBy": ["ch07_reunion"],
+        "diagnosis": "No write site. The branch guarded by this flag can never trigger, so the content behind it is unreachable in practice even though the graph says otherwise."
+      }
+    ],
+    "writeNeverRead": [
+      {
+        "flag": "trust_farrow_tier",
+        "severity": "warning",
+        "writtenBy": ["ch03_farrow_help", "ch04_farrow_betray"],
+        "diagnosis": "Written in two places, read nowhere. Either the payoff was cut or it was never implemented.",
+        "notes": "This is the mechanical signature of a lapsed false choice: the player's decision is recorded and then has no effect. See steering/choice-consequence.md section 1.1."
+      }
+    ],
+    "declaredUnused": [
+      { "flag": "world_lighthouse_lit", "severity": "info", "diagnosis": "Registered but never used. Either pending implementation or should be removed." }
+    ],
+    "typeConflicts": [],
+    "scopeViolations": [
+      {
+        "flag": "ch02_mira_points",
+        "severity": "error",
+        "readBy": ["ch05_absence"],
+        "diagnosis": "A chapter-scoped flag read from chapter five. This breaks the partitioning assumption that keeps verification additive rather than multiplicative.",
+        "remedy": "Summarise at the chapter two convergence point and read the promoted value instead. See steering/flags-and-state.md section 3.3."
+      }
+    ]
+  },
+  "unverifiableRegions": [
+    {
+      "region": "ambient bark modules",
+      "reason": "floating modules have no fixed topology",
+      "writesEndingDimensionFlags": false,
+      "notes": "The constraint that matters: an unverifiable region must not write ending-dimension flags, or the ending reachability proof is void. See steering/verification-policy.md section 7."
+    }
+  ],
+  "summary": {
+    "blocking": 4,
+    "warnings": 3,
+    "info": 1,
+    "trend": {
+      "previousRun": { "blocking": 6, "warnings": 3 },
+      "verdict": "improving",
+      "notes": "Trend is the usable gate for an existing project. Absolute zero is the goal, not the entry requirement."
+    }
+  },
+  "lastUpdated": "2026-08-02"
+}

@@ -1,0 +1,88 @@
+{
+  "templateType": "narrative-adventure-expert/project-profile-schema-v1",
+  "description": "Schema for narrative project structure profiles. A profile is the single source of truth for the structural decisions a narrative project has made. Every decision is wrapped in a status-annotated object so that an assumed decision is never mistaken for a settled one.",
+  "whyThisExists": [
+    "The same structural question has opposite correct answers at 10k words and 200k words. A profile records the scale assumption that every other decision depends on.",
+    "Several decisions cannot be retrofitted cheaply (line IDs, insertable sentence patterns, UI expansion budget, save version field). A profile makes their status visible before content production starts.",
+    "See steering/advisory-engagement.md section 1 for the intake questions this profile captures."
+  ],
+  "decisionStatusValues": {
+    "decided": "The team has explicitly made this decision and it is documented. Safe to build on.",
+    "assumed": "A working assumption, not an explicit decision. Usable for planning but MUST be confirmed before it constrains unreversible assets (published saves, translated text, recorded voice).",
+    "undecided": "Not yet decided. A guessed value MUST NOT be filled in. Must appear in openDecisions."
+  },
+  "decisionObject": {
+    "value": "The decision. Use null when undecided, and set status to \"undecided\".",
+    "status": "decided | assumed | undecided",
+    "rationale": "Optional. Why this option was chosen, and what it trades away.",
+    "reversibility": "cheap | costly | irreversible-once-assets-exist. See steering/advisory-engagement.md section 1 stage four."
+  },
+  "requiredTopLevelFields": [
+    "templateType",
+    "profileId",
+    "name",
+    "genre",
+    "scale",
+    "tooling",
+    "structure",
+    "state",
+    "endings",
+    "save",
+    "localization",
+    "accessibility",
+    "pipeline",
+    "verification",
+    "openDecisions",
+    "lastUpdated"
+  ],
+  "genreValues": [
+    "visual-novel",
+    "point-and-click-adventure",
+    "interactive-fiction",
+    "dialogue-system-in-larger-game",
+    "narrative-exploration",
+    "other"
+  ],
+  "toolValues": [
+    "ink",
+    "yarn-spinner",
+    "twine",
+    "renpy",
+    "articy-draft",
+    "engine-native",
+    "custom",
+    "undecided"
+  ],
+  "structurePatternValues": [
+    "time-cave",
+    "gauntlet",
+    "branch-and-bottleneck",
+    "hub-and-spoke",
+    "weave",
+    "floating-modules",
+    "quest",
+    "mixed"
+  ],
+  "fieldNotes": {
+    "scale.wordCountEstimate": "The single most important field. Measured in the project's own counting unit; scale.countingUnit must state which. See steering/branching-structure.md section 2.",
+    "scale.countingUnit": "characters | words. CJK counts characters, Latin scripts count words. The two are not comparable.",
+    "scale.consumptionRateMeasured": "Whether the per-minute consumption rate was actually measured for this project rather than assumed. A ten-minute measurement makes every pacing and scale estimate reliable.",
+    "structure.branchRedundancy": "Fraction of content a player does not see in one playthrough. Derived from the structure pattern. See steering/branching-structure.md section 2.2.",
+    "state.endingDimensionCount": "Number of flags the ending decision table reads. Keep at or below 15 so ending reachability stays exhaustively verifiable. See steering/flags-and-state.md section 5.2.",
+    "state.chapterEndHandlingDefined": "Whether every convergence point has an explicit keep/summarise/drop list. Without this, the verification advantage of convergence does not exist. See steering/endings-and-convergence.md section 3.2.",
+    "save.versionFieldPresent": "If the product has shipped or is about to ship and this is false, it is an immediate red flag. See steering/advisory-engagement.md section 0.3.",
+    "localization.lineIdMechanism": "If content production has started and this is undecided, it is an immediate red flag. See steering/localization-readiness.md section 1.",
+    "localization.targetLanguages": "BCP 47 tags only (zh-TW, ja, de). Not custom abbreviations.",
+    "verification.automatedChecks": "Which checks from steering/verification-policy.md run automatically. Reachability and dead-end detection should be present before content scales past roughly 50k words."
+  },
+  "openDecisionEntry": {
+    "field": "Dotted path to the undecided field, e.g. \"localization.lineIdMechanism\".",
+    "blocks": "What cannot safely proceed until this is decided.",
+    "triggerCondition": "The event or scale threshold at which this must be decided, e.g. \"before content exceeds 20k words\" or \"before first voice recording session\". Narrative risks are usually triggered by a threshold rather than a date."
+  },
+  "notes": [
+    "An undecided field is more useful than a guessed one. A guess becomes a spec, and the mistake surfaces only when it is expensive to fix.",
+    "This profile records structural decisions only. It says nothing about whether the story is good. See steering/narrative-general.md section 1.",
+    "lastUpdated must be maintained. A stale profile is worse than none because it will be trusted."
+  ]
+}

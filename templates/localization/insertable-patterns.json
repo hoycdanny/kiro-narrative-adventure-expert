@@ -1,0 +1,138 @@
+{
+  "templateType": "narrative-adventure-expert/insertable-patterns-v1",
+  "description": "The closed list of sentence patterns writers may use when interpolating variables. Defined jointly by writing, engineering and localization before content production. See steering/localization-readiness.md section 3.2.",
+  "whyAClosedList": [
+    "A sentence that interpolates correctly in the source language can be untranslatable in another: fixed word order, grammatical case, articles agreeing with gender and number, or fragments that cannot be recombined.",
+    "Discovering this during translation means rewriting sentences that were already written and reviewed. The writer sees nothing wrong with them, because nothing is wrong in the source language.",
+    "Constraining patterns up front costs a little expressive freedom and removes an entire class of late rework."
+  ],
+  "howToUse": [
+    "Keep the list small. A list of two hundred patterns no longer constrains anything. A few dozen usually covers nearly all needs.",
+    "A need outside the list should trigger a discussion, not a silent addition.",
+    "Scan content for interpolations and check them against this list in CI.",
+    "reorderable must be true everywhere, which means named placeholders everywhere."
+  ],
+  "patterns": [
+    {
+      "patternId": "give-item",
+      "template": "{giver} handed you {itemName}.",
+      "placeholders": [
+        { "name": "giver", "type": "characterName" },
+        { "name": "itemName", "type": "itemName" }
+      ],
+      "reorderable": true,
+      "completeSentence": true,
+      "notes": "A complete sentence, so the translator can restructure freely. Two named placeholders make it clear which value is which."
+    },
+    {
+      "patternId": "item-observed",
+      "template": "You see {itemName} here.",
+      "placeholders": [{ "name": "itemName", "type": "itemName" }],
+      "reorderable": true,
+      "completeSentence": true,
+      "notes": "Item names require article and case handling in several languages, which is why the itemName type declares its value domain in the string table contract."
+    },
+    {
+      "patternId": "count-collected",
+      "template": "{count, plural, other {You have collected # clues.}}",
+      "placeholders": [{ "name": "count", "type": "integer" }],
+      "reorderable": true,
+      "completeSentence": true,
+      "icuPlural": true,
+      "notes": "Expressed as ICU plural even though the source language needs only one category. The source language deciding the structure is exactly the mistake this list prevents: Slavic and Arabic targets need categories that a singular/plural binary cannot express."
+    },
+    {
+      "patternId": "character-reaction",
+      "template": "{characterName} {gender, select, male {looked away} female {looked away} other {looked away}}.",
+      "placeholders": [
+        { "name": "characterName", "type": "characterName" },
+        { "name": "gender", "type": "selectKey" }
+      ],
+      "reorderable": true,
+      "completeSentence": true,
+      "icuSelect": true,
+      "notes": "The source language needs no gender variation here, so all three branches are identical. The select is present so that target languages with gendered verb forms have somewhere to put them. Removing it because the source does not need it is the common error."
+    },
+    {
+      "patternId": "location-arrival",
+      "template": "You arrive at {locationName}.",
+      "placeholders": [{ "name": "locationName", "type": "locationName" }],
+      "reorderable": true,
+      "completeSentence": true
+    },
+    {
+      "patternId": "trust-tier-remark",
+      "template": "{characterName} speaks to you {tier, select, hostile {coldly} wary {carefully} warm {easily} bonded {without reserve}}.",
+      "placeholders": [
+        { "name": "characterName", "type": "characterName" },
+        { "name": "tier", "type": "selectKey" }
+      ],
+      "reorderable": true,
+      "completeSentence": true,
+      "icuSelect": true,
+      "notes": "The recommended way to express a variant: one complete sentence with a select, rather than a base sentence plus an appended fragment. It keeps the tiered-variant technique available without producing spliced sentences."
+    }
+  ],
+  "forbiddenConstructions": [
+    {
+      "construction": "positional placeholders",
+      "example": "\"%s handed you %s.\"",
+      "reason": "The translator cannot reorder them and cannot tell which value is which.",
+      "instead": "Named placeholders as in give-item."
+    },
+    {
+      "construction": "mid-sentence fragment splicing",
+      "example": "baseText + (rescued ? \" after you saved her\" : \"\") + \" and left.\"",
+      "reason": "The fragments cannot be recombined into a grammatical sentence in many languages. This is the direct conflict with the tiered-variant technique used to control variant explosion.",
+      "instead": "Complete alternative sentences selected by condition, or an ICU select as in trust-tier-remark.",
+      "reference": "steering/branching-structure.md section 3.2"
+    },
+    {
+      "construction": "article concatenation",
+      "example": "\"the \" + itemName",
+      "reason": "Articles agree with gender, number and case, and several languages have no article at all.",
+      "instead": "Include the article inside the pattern so the translator controls it, as in item-observed."
+    },
+    {
+      "construction": "punctuation concatenation",
+      "example": "\"\\u300c\" + line + \"\\u300d\"",
+      "reason": "Quotation mark conventions differ by language.",
+      "instead": "Punctuation lives inside the translatable string."
+    },
+    {
+      "construction": "singular/plural ternary",
+      "example": "count === 1 ? \"1 clue\" : count + \" clues\"",
+      "reason": "CLDR defines up to six plural categories and the applicable set differs by language.",
+      "instead": "ICU plural as in count-collected."
+    },
+    {
+      "construction": "number formatting by hand",
+      "example": "String(n) with manual thousands separators",
+      "reason": "Decimal and grouping separators differ by locale.",
+      "instead": "Locale-aware number formatting."
+    }
+  ],
+  "checks": [
+    {
+      "check": "interpolation-in-pattern-list",
+      "rule": "Every interpolation in content matches a registered patternId.",
+      "severity": "error"
+    },
+    {
+      "check": "named-placeholders-only",
+      "rule": "No positional or indexed placeholders appear in content.",
+      "severity": "error"
+    },
+    {
+      "check": "no-fragment-splicing",
+      "rule": "No conditional string concatenation occurs inside a sentence.",
+      "severity": "warning",
+      "notes": "Warning rather than error because reliable static detection is difficult; flag for human review."
+    }
+  ],
+  "notes": [
+    "This list is the deliverable that resolves one of the three unowned gaps in steering/advisory-engagement.md section 3. It needs all three parties, which is exactly why it tends to have no owner before a localization team exists.",
+    "Single-language projects can skip the list, but keeping named placeholders costs almost nothing and avoids blocking a later decision."
+  ],
+  "lastUpdated": "2026-08-02"
+}

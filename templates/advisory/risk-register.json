@@ -1,0 +1,165 @@
+{
+  "templateType": "narrative-adventure-expert/risk-register-v1",
+  "description": "Risk register for narrative projects. The distinguishing feature is that narrative risks are triggered by thresholds rather than by dates: nothing is wrong now, and something breaks at a particular scale or event. Trigger conditions are therefore more useful than due dates. See steering/advisory-engagement.md section 1 stage three.",
+  "howToUse": [
+    "Every risk needs a named owner and a trigger condition. A register without owners is a list of opinions.",
+    "State impact as a consequence type, not as a severity word. 'Requires rewriting structure' is actionable; 'high' is not.",
+    "Review at each trigger threshold rather than on a calendar. Scale-crossing risks do not care what month it is."
+  ],
+  "impactLevels": {
+    "critical": "Requires structural rewrite, or published saves break, or large volumes of content need redoing.",
+    "high": "Adding a language or extending content requires reworking existing content; verification cannot proceed.",
+    "medium": "Maintenance cost rises noticeably but tooling or process can mitigate it.",
+    "low": "Needs documentation or a convention; no schedule impact."
+  },
+  "riskCategories": {
+    "scale-crossing": "The current structure works at today's volume but is near the pattern's practical ceiling.",
+    "silent-failure": "Content used as a key, or flags with no declaration source. Errors produce wrong narrative rather than error messages.",
+    "irreversible": "Published saves, delivered translations, recorded voice. Once these exist, upstream change costs jump a tier.",
+    "parallelism-blocking": "Format or process prevents concurrent work, so headcount cannot convert to output.",
+    "verification-gap": "Branch count already exceeds what manual play can cover; actual coverage is unknown.",
+    "platform-requirement": "Accessibility or rating requirements discovered at submission, when content is already locked."
+  },
+  "risks": [
+    {
+      "id": "R-01",
+      "category": "silent-failure",
+      "title": "Transitions target displayed passage titles",
+      "impact": "critical",
+      "likelihood": "certain",
+      "description": "Node references use displayed text. Editing a title breaks inbound transitions with no error raised.",
+      "triggerCondition": "Already occurring. Cost of repair rises with every added reference.",
+      "owner": "narrative systems lead",
+      "mitigation": "Convert to explicit id targets; adopt the node id convention and add a linter rule.",
+      "status": "open",
+      "reference": "steering/flags-and-state.md section 1.2"
+    },
+    {
+      "id": "R-02",
+      "category": "irreversible",
+      "title": "No line IDs, content production underway",
+      "impact": "critical",
+      "likelihood": "high",
+      "description": "Adding a language requires retrofitting IDs, which requires freezing content edits for the duration.",
+      "triggerCondition": "The moment a second language is committed to. Cost is proportional to content already written, so it rises daily.",
+      "owner": "narrative systems lead",
+      "mitigation": "Build the ID mechanism now and add CI enforcement so the state cannot regress.",
+      "status": "open",
+      "reference": "steering/localization-readiness.md section 2.4"
+    },
+    {
+      "id": "R-03",
+      "category": "irreversible",
+      "title": "Save data has no version field",
+      "impact": "critical",
+      "likelihood": "high",
+      "description": "Without a version field, migration code cannot tell which rules to apply, so no migration is possible.",
+      "triggerCondition": "The first content update after any public release. Existing player saves cannot be fixed by a patch.",
+      "owner": "engine engineer",
+      "mitigation": "Add saveVersion and contentVersion before the next build reaches players.",
+      "status": "open",
+      "reference": "steering/save-and-persistence.md section 3.1"
+    },
+    {
+      "id": "R-04",
+      "category": "scale-crossing",
+      "title": "Time-cave structure approaching its ceiling",
+      "impact": "critical",
+      "likelihood": "high",
+      "description": "No convergence points. Content volume grows as a power of branch depth, and verification path count with it.",
+      "triggerCondition": "When word count passes roughly 80k, or when a chapter can no longer be modified without reviewing its whole subtree.",
+      "owner": "narrative director",
+      "mitigation": "Introduce chapter convergence at the next chapter boundary. Converging costs more than diverging because merged content usually needs rewriting.",
+      "status": "open",
+      "reference": "steering/branching-structure.md sections 1.2 and 5"
+    },
+    {
+      "id": "R-05",
+      "category": "verification-gap",
+      "title": "No automated structural verification",
+      "impact": "high",
+      "likelihood": "certain",
+      "description": "Orphans, dead ends, flag inconsistencies and unreachable endings are unknown quantities.",
+      "triggerCondition": "Already past the threshold: all ending paths can no longer be played manually within a week.",
+      "owner": "narrative systems lead",
+      "mitigation": "Build the static structural layer first; it runs in seconds and catches the silent classes.",
+      "status": "open",
+      "notes": "Making the current state visible should precede restructuring. Refactoring without knowing the existing orphans and dead ends carries them into the new structure.",
+      "reference": "steering/verification-policy.md section 6.1"
+    },
+    {
+      "id": "R-06",
+      "category": "silent-failure",
+      "title": "No flag declaration source",
+      "impact": "high",
+      "likelihood": "certain",
+      "description": "Typos create new variables; deleted read sites are undetectable.",
+      "triggerCondition": "Already occurring, and undetectable until the registry exists.",
+      "owner": "narrative systems lead",
+      "mitigation": "Create the registry, generate writtenBy and readBy by tooling, enforce in CI.",
+      "status": "open",
+      "notes": "Prerequisite for assessing false choices and deferred consequences, so it gates two other findings.",
+      "reference": "steering/flags-and-state.md section 4"
+    },
+    {
+      "id": "R-07",
+      "category": "parallelism-blocking",
+      "title": "Long single-line paragraphs and per-chapter files",
+      "impact": "medium",
+      "likelihood": "high",
+      "description": "Two writers editing the same chapter produce conflicts that cannot be auto-merged even when the edits are unrelated.",
+      "triggerCondition": "When a second writer joins.",
+      "owner": "narrative director",
+      "mitigation": "Semantic linefeeds and per-scene files. Both mechanical.",
+      "status": "open",
+      "reference": "steering/content-pipeline.md section 3.2"
+    },
+    {
+      "id": "R-08",
+      "category": "platform-requirement",
+      "title": "Timed choices with no alternative",
+      "impact": "medium",
+      "likelihood": "medium",
+      "description": "A hard barrier for players who read slowly or use assistive tools.",
+      "triggerCondition": "At console certification, or on first accessibility feedback after launch.",
+      "owner": "UI engineer",
+      "mitigation": "Timeout-selects-default with an adjustable multiplier. The timeout option must be a designed narrative choice and must be included in reachability verification.",
+      "status": "open",
+      "reference": "steering/accessibility-and-comfort.md section 3.1"
+    },
+    {
+      "id": "R-09",
+      "category": "platform-requirement",
+      "title": "Age rating not assessed against branch content",
+      "impact": "medium",
+      "likelihood": "medium",
+      "description": "Rating questionnaires are content-based, so content on rarely visited branches still counts. The rating reflects the most extreme branch.",
+      "triggerCondition": "At submission, when content is already locked and the only remaining option may be cutting finished branches.",
+      "owner": "producer",
+      "mitigation": "Generate the content declaration from tags now and assess it against target ratings during content planning.",
+      "status": "open",
+      "reference": "steering/accessibility-and-comfort.md section 5.2"
+    },
+    {
+      "id": "R-10",
+      "category": "scale-crossing",
+      "title": "Thirty-one ending dimension flags",
+      "impact": "high",
+      "likelihood": "certain",
+      "description": "The ending state space is far beyond exhaustive enumeration, so ending reachability cannot be proved.",
+      "triggerCondition": "Already past the threshold.",
+      "owner": "narrative systems lead",
+      "mitigation": "Summarise related flags into tiers and counts; target 15 or fewer dimensions.",
+      "status": "open",
+      "reference": "steering/flags-and-state.md section 5.2"
+    }
+  ],
+  "summary": {
+    "critical": 4,
+    "high": 3,
+    "medium": 3,
+    "low": 0,
+    "notes": "R-01, R-02 and R-03 are the three immediate red flags. R-06 gates the assessment of several other risks, so despite being small it should be sequenced early."
+  },
+  "lastUpdated": "2026-08-02"
+}

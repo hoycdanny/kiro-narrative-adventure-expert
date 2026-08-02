@@ -1,0 +1,278 @@
+{
+  "templateType": "narrative-adventure-expert/refactor-roadmap-v1",
+  "description": "Ordered remediation plan. The field that distinguishes this from a generic backlog is invalidates: which existing assets each change breaks. That is the part of narrative refactoring schedule estimation that is most often missed. See steering/advisory-engagement.md section 1 stage four.",
+  "orderingPrinciples": [
+    "Immediate red flags first. Node keys, line IDs and the save version field all grow superlinearly more expensive with delay.",
+    "Irreversible assets next. Changes affecting published saves, existing translations or recorded voice must land before the next batch of such assets is produced.",
+    "Unblock parallelism early, because it multiplies the speed of everything after it.",
+    "Verification capability before content volume. Cheap to build now, and it starts paying immediately.",
+    "Structure pattern changes align to chapter boundaries, never mid-production."
+  ],
+  "assetTypes": {
+    "existingSaves": "Player save data already in the wild.",
+    "existingTranslations": "Delivered translated strings.",
+    "recordedVoice": "Recorded voice lines and lip-sync data.",
+    "existingTests": "Test cases and stored save samples.",
+    "writtenContent": "Content already written and reviewed."
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "name": "Stop the bleeding",
+      "goal": "Eliminate the three immediate red flags and make current state visible.",
+      "rationale": "Every item here gets more expensive with time and none depends on the structural decisions in later phases.",
+      "items": [
+        {
+          "id": "P1-1",
+          "task": "Add saveVersion and contentVersion to save data",
+          "effort": "small",
+          "addresses": ["R-03"],
+          "invalidates": [],
+          "notes": "Does not fix anything by itself; it makes everything else fixable. Must ship before any public build.",
+          "blockedBy": []
+        },
+        {
+          "id": "P1-2",
+          "task": "Convert transitions from title targets to explicit node ids",
+          "effort": "medium",
+          "addresses": ["R-01"],
+          "invalidates": ["existingSaves"],
+          "invalidationNote": "Saves storing a position by title need an id mapping table. Do this before there are many saves, not after.",
+          "blockedBy": ["P1-1"]
+        },
+        {
+          "id": "P1-3",
+          "task": "Create the flag registry and generate writtenBy and readBy by tooling",
+          "effort": "small",
+          "addresses": ["R-06"],
+          "invalidates": [],
+          "notes": "Highest leverage item in the roadmap. It unblocks the assessment of false choices, deferred consequences and scope violations.",
+          "blockedBy": []
+        },
+        {
+          "id": "P1-4",
+          "task": "Stand up the static structural checks: reachability, dead ends, orphans, flag consistency",
+          "effort": "medium",
+          "addresses": ["R-05"],
+          "invalidates": [],
+          "notes": "Run before restructuring, not after. Refactoring without knowing the current orphans and dead ends carries them into the new structure.",
+          "blockedBy": ["P1-3"]
+        },
+        {
+          "id": "P1-5",
+          "task": "Build the line ID mechanism and enforce it in CI",
+          "effort": "medium",
+          "addresses": ["R-02"],
+          "invalidates": [],
+          "notes": "Requires freezing content edits while IDs are assigned to existing content. That freeze is a real schedule item and cannot run in parallel with writing.",
+          "blockedBy": []
+        }
+      ],
+      "exitCriteria": [
+        "Save version fields present in the shipping build",
+        "Zero title-based transitions",
+        "Registry is the single source of truth; CI fails on unregistered flags",
+        "Orphan and dead-end counts are known and reported on every commit",
+        "Every line carries an ID; CI fails on missing IDs"
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "Unblock parallel work",
+      "goal": "Make headcount convert to output.",
+      "rationale": "Cheap, mechanical, and it accelerates every subsequent phase.",
+      "items": [
+        {
+          "id": "P2-1",
+          "task": "Convert to semantic linefeeds, one sentence per line",
+          "effort": "small",
+          "addresses": ["R-07"],
+          "invalidates": ["existingTests"],
+          "invalidationNote": "Tests asserting exact file content need regenerating. Rendered output is unaffected.",
+          "blockedBy": []
+        },
+        {
+          "id": "P2-2",
+          "task": "Split per-chapter files into per-scene files",
+          "effort": "small",
+          "addresses": ["R-07"],
+          "invalidates": [],
+          "blockedBy": ["P2-1"]
+        },
+        {
+          "id": "P2-3",
+          "task": "Add naming and convention linter rules with graded severity",
+          "effort": "small",
+          "addresses": [],
+          "invalidates": [],
+          "notes": "Moves consistency work out of human review so reviewer attention goes to tone and pacing instead.",
+          "blockedBy": ["P1-3"]
+        }
+      ],
+      "exitCriteria": [
+        "Two writers can work concurrently without unmergeable conflicts",
+        "Naming rules enforced with errors blocking and warnings reported"
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "Bring the state space under control",
+      "goal": "Make ending reachability provable.",
+      "rationale": "Depends on the registry from phase 1 and must precede the structure change in phase 4, because the convergence design needs the scope model.",
+      "items": [
+        {
+          "id": "P3-1",
+          "task": "Introduce chapter and scene scope; move chapter-local flags to the ch<nn>_ prefix",
+          "effort": "medium",
+          "addresses": ["R-10"],
+          "invalidates": ["existingSaves"],
+          "invalidationNote": "Renamed flags need a migration step that copies old values to new names.",
+          "blockedBy": ["P1-3"]
+        },
+        {
+          "id": "P3-2",
+          "task": "Reduce ending dimensions from 31 to 15 or fewer by summarising into tiers and counts",
+          "effort": "medium",
+          "addresses": ["R-10"],
+          "invalidates": ["existingSaves"],
+          "invalidationNote": "Summarisation is lossy. Existing saves need a defined mapping from detailed flags to tiers.",
+          "blockedBy": ["P3-1"]
+        },
+        {
+          "id": "P3-3",
+          "task": "Centralise ending decisions into a single ordered table",
+          "effort": "medium",
+          "addresses": [],
+          "invalidates": [],
+          "notes": "Expect to find shadowed endings during this work. That is the point.",
+          "blockedBy": ["P3-2"]
+        },
+        {
+          "id": "P3-4",
+          "task": "Add ending reachability proof with example paths",
+          "effort": "small",
+          "addresses": [],
+          "invalidates": [],
+          "blockedBy": ["P3-3"]
+        }
+      ],
+      "exitCriteria": [
+        "Ending dimension count at or below 15",
+        "No chapter-scoped flag read outside its chapter",
+        "Single ordered ending decision table with an unconditional fallback",
+        "Every ending proved reachable with a recorded example path"
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "Structure pattern change",
+      "goal": "Move from time-cave to chapter convergence.",
+      "rationale": "The most expensive phase and the one with the largest content impact. Placed last so it benefits from verification, and aligned to a chapter boundary.",
+      "scheduling": "Start at the boundary of the next unwritten chapter. Do not start mid-chapter.",
+      "items": [
+        {
+          "id": "P4-1",
+          "task": "Choose convergence points aligned to narrative, verification and parallelism boundaries",
+          "effort": "small",
+          "addresses": ["R-04"],
+          "invalidates": [],
+          "notes": "All three boundaries should coincide. Choosing on narrative grounds alone yields convergence that looks like convergence on the graph while state keeps growing.",
+          "blockedBy": ["P3-1"]
+        },
+        {
+          "id": "P4-2",
+          "task": "Write the explicit keep, summarise and drop list for each convergence point",
+          "effort": "small",
+          "addresses": ["R-04"],
+          "invalidates": [],
+          "notes": "Without this list, convergence is only visual and no verification benefit is realised.",
+          "blockedBy": ["P4-1"]
+        },
+        {
+          "id": "P4-3",
+          "task": "Merge divergent content at convergence points for already-written chapters",
+          "effort": "large",
+          "addresses": ["R-04"],
+          "invalidates": ["writtenContent", "existingSaves"],
+          "invalidationNote": "Merged content generally needs rewriting rather than concatenating. This is where most of the cost lives, and it is proportional to affected content volume rather than to node count.",
+          "blockedBy": ["P4-2"]
+        },
+        {
+          "id": "P4-4",
+          "task": "Add callbacks at convergence points so branch experience is not erased",
+          "effort": "small",
+          "addresses": [],
+          "invalidates": [],
+          "notes": "One sentence per convergence point. Prevents convergence from feeling like forced reset.",
+          "blockedBy": ["P4-3"]
+        }
+      ],
+      "exitCriteria": [
+        "Every convergence point has an explicit flag handling list",
+        "Verification cost is additive across chapters rather than multiplicative",
+        "Per-chapter content volume no longer grows with branch depth"
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "Platform and player-facing requirements",
+      "goal": "Clear submission and accessibility obligations before content lock.",
+      "rationale": "Depends on stable content tagging, and must precede content lock so that any rating problem still has affordable options.",
+      "items": [
+        {
+          "id": "P5-1",
+          "task": "Establish the content: tag taxonomy and generate the content declaration",
+          "effort": "small",
+          "addresses": ["R-09"],
+          "invalidates": [],
+          "blockedBy": []
+        },
+        {
+          "id": "P5-2",
+          "task": "Assess the declaration against target ratings per region",
+          "effort": "small",
+          "addresses": ["R-09"],
+          "invalidates": [],
+          "notes": "Do this during content planning. At submission the only remaining lever may be cutting finished branches, and conditional removal for one region creates region-specific reachability problems.",
+          "blockedBy": ["P5-1"]
+        },
+        {
+          "id": "P5-3",
+          "task": "Add timed choice alternatives, typewriter disable and subtitle limit checks",
+          "effort": "small",
+          "addresses": ["R-08"],
+          "invalidates": [],
+          "notes": "The timeout default option must be included in reachability verification; timeout paths are commonly untested.",
+          "blockedBy": ["P1-4"]
+        },
+        {
+          "id": "P5-4",
+          "task": "Generate chapter warning lists from tags",
+          "effort": "small",
+          "addresses": [],
+          "invalidates": [],
+          "blockedBy": ["P5-1"]
+        }
+      ],
+      "exitCriteria": [
+        "Content declaration generated from tags, covering every branch",
+        "Target ratings assessed per region",
+        "Timed choices have an alternative and the timeout path is verified",
+        "Subtitle line limits checked in CI"
+      ]
+    }
+  ],
+  "criticalPath": ["P1-3", "P1-4", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3"],
+  "summary": {
+    "notes": "The critical path runs through the flag registry rather than through the structure change, because the scope model has to exist before convergence can be designed correctly. Phase 4 carries most of the cost but the least risk, since by then verification is in place to confirm nothing was lost.",
+    "assetsAtRisk": {
+      "existingSaves": ["P1-2", "P3-1", "P3-2", "P4-3"],
+      "writtenContent": ["P4-3"],
+      "existingTests": ["P2-1"],
+      "existingTranslations": [],
+      "recordedVoice": []
+    },
+    "assetTimingNote": "No translations or voice exist yet, which is why this roadmap is affordable. Every phase-3 and phase-4 item would cost substantially more once either exists, so they should land before those assets are commissioned."
+  },
+  "lastUpdated": "2026-08-02"
+}

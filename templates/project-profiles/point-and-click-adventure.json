@@ -1,0 +1,108 @@
+{
+  "templateType": "narrative-adventure-expert/project-profile-v1",
+  "profileId": "point-and-click-adventure",
+  "name": "Point-and-click adventure (reference profile)",
+  "description": "Reference profile for a puzzle-driven adventure game. The distinguishing concern is that interaction comes from spatial exploration and item logic rather than dialogue choices, so the narrative tool carries dialogue while the engine owns world state.",
+  "genre": { "value": "point-and-click-adventure", "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+  "scale": {
+    "wordCountEstimate": { "value": 45000, "status": "assumed", "rationale": "Dialogue plus examine text. Puzzle content is not word-count driven.", "reversibility": "cheap" },
+    "countingUnit": { "value": "words", "status": "decided", "reversibility": "cheap" },
+    "consumptionRateMeasured": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "targetPlaythroughHours": { "value": 8, "status": "assumed", "rationale": "Dominated by puzzle solving, not reading.", "reversibility": "cheap" }
+  },
+  "tooling": {
+    "narrativeTool": { "value": "yarn-spinner", "status": "decided", "rationale": "Dialogue only. Native line tags and easy static extraction; world state stays in the engine.", "reversibility": "costly" },
+    "enginePlatform": { "value": "Godot, PC and mobile", "status": "decided", "reversibility": "costly" },
+    "singleSourceOfTruth": { "value": ".yarn files for dialogue; engine resources for room and item state", "status": "decided", "reversibility": "costly" }
+  },
+  "structure": {
+    "pattern": { "value": "hub-and-spoke", "status": "decided", "rationale": "Rooms are the hub; puzzles are the spokes. Cyclic by design.", "reversibility": "costly" },
+    "convergenceGranularity": { "value": "one progress gate per act, 4 acts", "status": "decided", "reversibility": "costly" },
+    "branchRedundancy": { "value": 0.1, "status": "assumed", "rationale": "Players eventually see nearly all content; replay value is not the goal.", "reversibility": "cheap" }
+  },
+  "state": {
+    "flagRegistryExists": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "namingConvention": { "value": "<domain>_<subject>_<state>, lower snake case", "status": "decided", "reversibility": "costly" },
+    "scopeLayersUsed": { "value": ["global", "scene", "transient"], "status": "decided", "rationale": "No chapter scope; acts use gates instead.", "reversibility": "costly" },
+    "chapterEndHandlingDefined": { "value": true, "status": "decided", "rationale": "Each act gate summarises spoke completion to a count rather than keeping per-spoke flags.", "reversibility": "costly" },
+    "endingDimensionCount": { "value": 3, "status": "decided", "reversibility": "costly" },
+    "stateOwnershipDocumented": { "value": true, "status": "decided", "rationale": "Dialogue layer owns quest and knowledge flags; engine owns inventory and room state. No item is written by both.", "reversibility": "costly" }
+  },
+  "endings": {
+    "convergenceStrategy": { "value": "end-divergence", "status": "decided", "rationale": "Single main line; ending varies by three accumulated decisions.", "reversibility": "costly" },
+    "majorEndings": { "value": 3, "status": "decided", "reversibility": "cheap" },
+    "variantEndings": { "value": 0, "status": "decided", "reversibility": "cheap" },
+    "earlyExits": { "value": 0, "status": "decided", "rationale": "No fail states; the genre convention here is that the player cannot lose.", "reversibility": "cheap" },
+    "decisionTableCentralised": { "value": true, "status": "decided", "reversibility": "costly" },
+    "fallbackEndingIsDesigned": { "value": true, "status": "decided", "reversibility": "costly" },
+    "routeLocking": { "value": "none", "status": "decided", "reversibility": "cheap" }
+  },
+  "save": {
+    "versionFieldPresent": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "narrativePositionRepresentation": { "value": "node id only; dialogue restarts at node start", "status": "decided", "rationale": "Most state lives in the engine; losing a few dialogue lines on load is acceptable.", "reversibility": "costly" },
+    "textStoredInSave": { "value": false, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "crossPlaythroughStateSeparate": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "readLineTrackingGranularity": { "value": "none", "status": "decided", "rationale": "No skip-read-only feature; replay is not a design goal.", "reversibility": "cheap" },
+    "migrationSamplesRetainedPerRelease": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "localization": {
+    "targetLanguages": { "value": ["en", "zh-TW", "de", "fr", "es", "ru"], "status": "decided", "rationale": "German and Russian drive the UI expansion budget.", "reversibility": "costly" },
+    "lineIdMechanism": { "value": "Yarn Spinner #line: tags, explicitly frozen before translation", "status": "decided", "rationale": "Implicit compiler-generated IDs were converted to explicit tags before the first translation batch.", "reversibility": "irreversible-once-assets-exist" },
+    "insertablePatternListExists": { "value": true, "status": "decided", "reversibility": "irreversible-once-assets-exist" },
+    "namedPlaceholdersOnly": { "value": true, "status": "decided", "rationale": "Item names are inserted constantly in examine text; case and article variation makes this critical.", "reversibility": "irreversible-once-assets-exist" },
+    "pluralHandling": { "value": "ICU plural", "status": "decided", "reversibility": "costly" },
+    "pseudoLocalizationInCI": { "value": true, "status": "decided", "rationale": "Also used to catch hard-coded strings in room descriptions.", "reversibility": "cheap" },
+    "uiExpansionBudget": { "value": "verb bar and inventory labels carry loc:maxlen tags; unbreakable long German compounds tested", "status": "decided", "reversibility": "costly" }
+  },
+  "accessibility": {
+    "textSizeConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "typewriterDisableable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "autoAdvanceSpeedConfigurable": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "timedChoices": { "value": "none", "status": "decided", "reversibility": "cheap" },
+    "hotspotHighlight": { "value": true, "status": "decided", "rationale": "Solves pixel hunt and accessibility at once; near-mandatory for this genre.", "reversibility": "cheap" },
+    "keyboardHotspotCycling": { "value": true, "status": "decided", "reversibility": "costly" },
+    "dragAlternativeProvided": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "hintSystemLayers": { "value": 4, "status": "decided", "rationale": "Gated puzzles make a full four-layer hint system mandatory, including the answer layer.", "reversibility": "costly" },
+    "contentWarningsFromTags": { "value": true, "status": "decided", "reversibility": "cheap" }
+  },
+  "pipeline": {
+    "writerCount": { "value": 1, "status": "decided", "reversibility": "cheap" },
+    "divisionOfLabour": { "value": "single writer; puzzle design shared with the designer", "status": "decided", "reversibility": "cheap" },
+    "semanticLinefeeds": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "fileGranularity": { "value": "one room per file", "status": "decided", "reversibility": "cheap" },
+    "buildArtifactsVersioned": { "value": false, "status": "decided", "reversibility": "cheap" },
+    "voiceActing": { "value": "none", "status": "assumed", "rationale": "If added later, text freeze becomes a required pipeline stage.", "reversibility": "cheap" },
+    "assetAssociationByLineId": { "value": true, "status": "decided", "reversibility": "costly" },
+    "puzzleDerivationDocumented": { "value": true, "status": "decided", "rationale": "Every puzzle records which in-game information the solution can be derived from. This is the moon-logic control.", "reversibility": "cheap" }
+  },
+  "verification": {
+    "narrativeGraphExtractable": { "value": true, "status": "decided", "rationale": "Yarn is the easiest of the tools to extract statically.", "reversibility": "cheap" },
+    "endingsExplicitlyMarked": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "automatedChecks": {
+      "value": [
+        "optimistic-reachability",
+        "dead-end-detection",
+        "orphan-detection",
+        "flag-consistency",
+        "ending-decision-table-completeness",
+        "ending-reachability",
+        "clue-availability-on-all-paths",
+        "hotspot-minimum-area",
+        "pseudo-localization-build"
+      ],
+      "status": "decided",
+      "rationale": "clue-availability-on-all-paths is the highest value check for this genre: a path that bypasses a clue node makes the puzzle unsolvable.",
+      "reversibility": "cheap"
+    },
+    "randomTraversalSeeded": { "value": true, "status": "decided", "reversibility": "cheap" },
+    "ciFailureGrading": { "value": "orphans, dead ends and unreachable clues block merge", "status": "decided", "reversibility": "cheap" }
+  },
+  "openDecisions": [
+    {
+      "field": "pipeline.voiceActing",
+      "blocks": "Whether per-chapter text freeze is required in the pipeline.",
+      "triggerCondition": "Before the publisher agreement is signed; adding voice later raises every text change cost by an order of magnitude."
+    }
+  ],
+  "lastUpdated": "2026-08-02"
+}

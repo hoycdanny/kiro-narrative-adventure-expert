@@ -1,0 +1,149 @@
+{
+  "templateType": "narrative-adventure-expert/workflow-v1",
+  "workflowId": "new-project-structure-setup",
+  "name": "New narrative project structure setup",
+  "description": "Ordered steps for establishing narrative structure before content production begins. Following this order avoids the rework classes that are proportional to content already written.",
+  "whenToUse": "A new project, or a prototype whose content is about to be promoted to production. The second case is the more common and the more often missed: many projects never make an explicit decision that prototype content is now production content, and it becomes so by default.",
+  "estimatedEffort": "two to five days of decisions and setup, depending on team size",
+  "steps": [
+    {
+      "step": 1,
+      "name": "Establish scale",
+      "action": "Measure the per-minute consumption rate with a ten-minute representative sample at the target presentation, then derive word count from target playthrough hours and branch redundancy.",
+      "output": "scale block of the project profile",
+      "blocksIfSkipped": "Every structural decision below. The same question has opposite correct answers at 10k and 200k.",
+      "reference": "steering/branching-structure.md section 2",
+      "dependsOn": []
+    },
+    {
+      "step": 2,
+      "name": "Confirm language count",
+      "action": "Decide the target language set, in BCP 47 tags. If undecided, decide whether the project is committing to single-language.",
+      "output": "localization.targetLanguages",
+      "blocksIfSkipped": "Line ID mechanism, insertable pattern list, UI expansion budget, plural and gender handling. None of the four can be retrofitted cheaply.",
+      "reference": "steering/localization-readiness.md section 1",
+      "dependsOn": []
+    },
+    {
+      "step": 3,
+      "name": "Choose the narrative tool and lock format decisions",
+      "action": "Select the tool. For Twine, also select the story format, because format syntax is not interchangeable and changing it means rewriting every macro.",
+      "output": "tooling block of the project profile",
+      "blocksIfSkipped": "Nothing immediately, which is why format decisions get deferred and then become expensive.",
+      "reference": "steering/dialogue-trees.md section 3",
+      "dependsOn": [1, 2]
+    },
+    {
+      "step": 4,
+      "name": "Select the structure pattern",
+      "action": "Choose the macro pattern from the seven, and decide the mix per layer. For anything above 50k, default to chapter convergence unless there is a specific reason not to.",
+      "output": "structure block of the project profile",
+      "blocksIfSkipped": "Content volume growth becomes unbounded, and verification cost becomes multiplicative rather than additive.",
+      "reference": "steering/branching-structure.md sections 1 and 4",
+      "dependsOn": [1]
+    },
+    {
+      "step": 5,
+      "name": "Define naming conventions",
+      "action": "Fix node id format, flag format, domain prefix set, line ID format, and the ending node marker convention.",
+      "output": "flag-naming-rules.json adapted to the project",
+      "blocksIfSkipped": "Dead-end detection is impossible without an ending marker, and scope checks are impossible without prefixes.",
+      "reference": "steering/narrative-general.md section 4.2",
+      "dependsOn": [3]
+    },
+    {
+      "step": 6,
+      "name": "Create the flag registry",
+      "action": "Stand up the registry with required fields, including a default for every flag. Set up tooling to generate writtenBy and readBy.",
+      "output": "flag-registry.json",
+      "blocksIfSkipped": "All flag consistency checks, false choice detection and deferred consequence tracking.",
+      "reference": "steering/flags-and-state.md section 4",
+      "dependsOn": [5]
+    },
+    {
+      "step": 7,
+      "name": "Define the dialogue interface contract",
+      "action": "Decide the interface mode, assign ownership for every state item, and create a stub for every query and command.",
+      "output": "dialogue-interface.json",
+      "blocksIfSkipped": "Dialogue cannot be traversed in CI at all, which disables the entire traversal test layer.",
+      "reference": "steering/dialogue-trees.md section 5",
+      "dependsOn": [3, 6]
+    },
+    {
+      "step": 8,
+      "name": "Build the line ID mechanism",
+      "action": "For tools without native support, build tagging and extraction. For Yarn Spinner, plan the conversion of implicit IDs to explicit tags. Add CI enforcement that new content carries an ID.",
+      "output": "line ID tooling plus a CI rule",
+      "blocksIfSkipped": "Retrofitting later requires freezing content edits for the duration, and the cost scales with content written.",
+      "reference": "steering/localization-readiness.md section 2",
+      "dependsOn": [2, 5],
+      "skipIf": "Single language committed to, and named placeholders still adopted."
+    },
+    {
+      "step": 9,
+      "name": "Agree the insertable pattern list",
+      "action": "Writing, engineering and localization jointly define the closed list of interpolation patterns. Named placeholders only.",
+      "output": "insertable-patterns.json",
+      "blocksIfSkipped": "Interpolated sentences written before this may be untranslatable, and the rework covers every such sentence.",
+      "reference": "steering/localization-readiness.md section 3.2",
+      "dependsOn": [2, 8],
+      "skipIf": "Single language, though named placeholders should still be adopted."
+    },
+    {
+      "step": 10,
+      "name": "Add save version fields",
+      "action": "Add saveVersion and contentVersion. Separate narrative, game and meta blocks. Confirm no display text is stored.",
+      "output": "save schema",
+      "blocksIfSkipped": "The first content update after release can break player saves, and a patch cannot repair data already written.",
+      "reference": "steering/save-and-persistence.md sections 2 and 3.1",
+      "dependsOn": [6]
+    },
+    {
+      "step": 11,
+      "name": "Stand up the static verification layer",
+      "action": "Implement graph extraction, then reachability, dead-end, orphan and flag consistency checks. Wire into CI with graded severity.",
+      "output": "branch-audit.json produced per commit",
+      "blocksIfSkipped": "Defect count grows silently and is discovered later at higher cost.",
+      "reference": "steering/verification-policy.md sections 3, 4 and 6",
+      "dependsOn": [5, 6, 7]
+    },
+    {
+      "step": 12,
+      "name": "Set up the content pipeline",
+      "action": "Adopt semantic linefeeds, per-scene files, gitattributes, and exclude build artifacts. Assign file ownership.",
+      "output": "repository conventions",
+      "blocksIfSkipped": "A second writer cannot work concurrently, so headcount does not convert to output.",
+      "reference": "steering/content-pipeline.md section 3.2",
+      "dependsOn": [3]
+    },
+    {
+      "step": 13,
+      "name": "Establish the content tag taxonomy",
+      "action": "Define status, type, content and loc tag namespaces. type:early_exit is needed before pacing gap checks are meaningful.",
+      "output": "tag taxonomy",
+      "blocksIfSkipped": "Content warnings and rating declarations must be assembled by hand later, and will drift.",
+      "reference": "steering/content-pipeline.md section 7",
+      "dependsOn": [5]
+    },
+    {
+      "step": 14,
+      "name": "Record the profile and open decisions",
+      "action": "Complete the project profile. Mark every undecided field as undecided with a trigger condition rather than filling in a guess.",
+      "output": "project profile with openDecisions",
+      "blocksIfSkipped": "Assumed decisions get treated as settled, and the mistake surfaces when it is expensive.",
+      "reference": "steering/advisory-engagement.md section 1",
+      "dependsOn": [1, 2, 3, 4]
+    }
+  ],
+  "dependencyNotes": "Steps 1 and 2 gate everything. Steps 8 and 9 can be skipped only on a committed single-language project, and skipping them should be recorded as a decision rather than left implicit.",
+  "exitCriteria": [
+    "Project profile complete, with undecided fields marked and given trigger conditions",
+    "Naming conventions enforced by a linter",
+    "Flag registry is the single source of truth and CI fails on unregistered flags",
+    "Every line carries an ID, or single-language is a recorded decision",
+    "Save version fields present",
+    "Reachability and dead-end checks run on every commit",
+    "Two writers can work concurrently without unmergeable conflicts"
+  ],
+  "lastUpdated": "2026-08-02"
+}

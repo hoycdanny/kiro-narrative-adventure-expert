@@ -1,0 +1,95 @@
+{
+  "templateType": "narrative-adventure-expert/dialogue-interface-v1",
+  "description": "The contract between the dialogue system and the game systems. It exists so that dialogue can run without the game: that single property is what makes CI traversal, clean save boundaries and tool portability possible at all. See steering/dialogue-trees.md section 5.",
+  "howToUse": [
+    "Maintain this alongside the flag registry. Writers need to know what is available; engineers need to know what is depended on.",
+    "Every entry needs a test stub. Without stubs the dialogue cannot be traversed in CI, which disables the entire traversal test layer.",
+    "Queries must be pure. Option conditions are evaluated more than once per presentation, so a side effect fires more than once."
+  ],
+  "interfaceMode": {
+    "chosen": "command-and-query",
+    "alternatives": ["shared-variable-store", "event-emission", "snapshot-in-out"],
+    "rationale": "Command-and-query balances testability against convenience and has native support in every major tool: EXTERNAL functions in Ink, custom commands and functions in Yarn Spinner, importer-provided access in articy.",
+    "reference": "steering/dialogue-trees.md section 5.2"
+  },
+  "stateOwnership": {
+    "narrativeLayerOwns": ["quest_*", "trust_*", "knowledge_*", "world_*", "ch<nn>_*", "scene_*", "tmp_*", "end_*"],
+    "gameLayerOwns": ["inventory", "player_level", "player_position", "party_members", "world_time"],
+    "rule": "No item is written by both layers. When both need to modify something, one layer owns it and the other requests a change through a command.",
+    "rationale": "Two-way writes are the hardest narrative defect class to debug, because the outcome depends on execution order rather than on logic."
+  },
+  "queries": [
+    {
+      "name": "hasItem",
+      "signature": "hasItem(itemId: string) -> bool",
+      "purpose": "Whether the player currently holds an item.",
+      "pure": true,
+      "stub": "returns false by default; test harness can preload an item set",
+      "usedBy": ["ch03_market_barter", "ch05_gate_check"]
+    },
+    {
+      "name": "playerLevel",
+      "signature": "playerLevel() -> int",
+      "purpose": "Current character level, for gating optional dialogue.",
+      "pure": true,
+      "stub": "returns 1",
+      "usedBy": ["ch04_mentor_advice"],
+      "notes": "External state, not a narrative flag. Declare its value domain in the project profile so verification can treat it as a free variable. See steering/verification-policy.md section 7."
+    },
+    {
+      "name": "companionPresent",
+      "signature": "companionPresent(characterId: string) -> bool",
+      "purpose": "Whether a companion is currently in the party and able to speak.",
+      "pure": true,
+      "stub": "returns false",
+      "usedBy": ["ch03_market_intro", "ch06_confession"]
+    }
+  ],
+  "commands": [
+    {
+      "name": "giveItem",
+      "signature": "giveItem(itemId: string, count: int) -> GiveResult",
+      "purpose": "Transfer an item to the player.",
+      "failureBehaviour": "returns a result the dialogue branches on",
+      "failureModes": ["inventory_full", "unknown_item"],
+      "stub": "returns ok",
+      "usedBy": ["ch02_reward"],
+      "notes": "Failure is returned rather than ignored. Silent failure produces dialogue that claims to hand over an item the player never receives, which is the worst of the three options in steering/dialogue-trees.md section 5.3."
+    },
+    {
+      "name": "playCutscene",
+      "signature": "playCutscene(cutsceneId: string) -> void",
+      "purpose": "Trigger a scripted sequence and wait for completion.",
+      "failureBehaviour": "treated as a programming error and reported; a missing cutscene must not be silently skipped",
+      "stub": "returns immediately",
+      "usedBy": ["ch02_bridge_choice", "ch07_finale"],
+      "notes": "The stub returning immediately is what lets CI traverse past cutscene calls."
+    },
+    {
+      "name": "setCameraFocus",
+      "signature": "setCameraFocus(characterId: string) -> void",
+      "purpose": "Presentation only; no state change.",
+      "failureBehaviour": "silently ignored",
+      "stub": "no-op",
+      "usedBy": ["many"],
+      "notes": "Silent failure is acceptable here precisely because nothing depends on it. That is the test for whether silent failure is acceptable at all."
+    },
+    {
+      "name": "requestTimeAdvance",
+      "signature": "requestTimeAdvance(hours: int) -> bool",
+      "purpose": "Ask the game layer to advance world time.",
+      "failureBehaviour": "returns false; dialogue must handle refusal",
+      "stub": "returns true",
+      "usedBy": ["ch03_travel_options"],
+      "notes": "world_time is owned by the game layer, so the narrative layer requests rather than writes. This is the ownership rule in practice."
+    }
+  ],
+  "invariants": [
+    "Every query is pure.",
+    "Every command declares its failure behaviour explicitly. Undefined behaviour becomes silent failure in practice, which is usually the worst outcome.",
+    "Every query and command has a test stub.",
+    "No entry writes a flag that the narrative layer owns; the narrative layer writes its own flags directly.",
+    "Engine calls are funnelled through this list rather than scattered as direct API calls in dialogue. This is also what keeps tool migration cost bounded. See steering/dialogue-trees.md section 3.3."
+  ],
+  "lastUpdated": "2026-08-02"
+}

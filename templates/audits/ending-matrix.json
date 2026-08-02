@@ -1,0 +1,133 @@
+{
+  "templateType": "narrative-adventure-expert/ending-matrix-v1",
+  "description": "The centralised ending decision table plus its reachability proof. Centralisation is the prerequisite: if ending decisions are scattered across per-node if-else branches, none of the checks below are possible because there is no list to analyse and no ordering to inspect. See steering/endings-and-convergence.md section 4.1.",
+  "howToUse": [
+    "The decision table is the source of truth for the runtime, not a document derived from it. Duplicating it would let the two drift.",
+    "Rules are evaluated in order; the first satisfied rule wins. Put the more specific conditions first.",
+    "The four static checks in steering/verification-policy.md section 5.1 run on the table alone and need no graph traversal. Run them first, they are nearly free.",
+    "Reachability needs the graph. Restrict state exploration to the ending dimension set, which keeps the space tractable."
+  ],
+  "endingDimensions": {
+    "flags": [
+      { "flag": "quest_mira_rescued", "type": "enum", "domainSize": 4 },
+      { "flag": "trust_mira_tier", "type": "enum", "domainSize": 4 },
+      { "flag": "knowledge_truth_revealed", "type": "bool", "domainSize": 2 },
+      { "flag": "world_bridge_collapsed", "type": "bool", "domainSize": 2 }
+    ],
+    "stateSpaceSize": 64,
+    "cap": 15,
+    "verdict": "tractable",
+    "notes": "Only the flags the decision table actually reads need exploring, not the project's whole flag set. That restriction is what turns an infeasible problem into a 64-state enumeration. See steering/verification-policy.md section 5.2."
+  },
+  "decisionTable": [
+    {
+      "order": 1,
+      "ending": "end_mira_reconciled",
+      "tier": "major",
+      "condition": "trust_mira_tier == bonded AND quest_mira_rescued == saved_clean AND knowledge_truth_revealed",
+      "satisfyingStates": 1,
+      "sharePercent": 1.6,
+      "reachable": true,
+      "examplePath": ["ch01_open", "ch02_greeting", "ch02_market_help", "ch02_bridge_choice#save", "ch04_confide", "ch06_confession", "ch08_finale", "end_mira_reconciled"],
+      "notes": "The true ending. Narrow by design, and the example path is what lets a writer confirm it is obtainable the way they intended."
+    },
+    {
+      "order": 2,
+      "ending": "end_mira_departed",
+      "tier": "major",
+      "condition": "trust_mira_tier >= warm AND quest_mira_rescued != failed",
+      "satisfyingStates": 11,
+      "sharePercent": 17.2,
+      "reachable": true,
+      "examplePath": ["ch01_open", "ch02_greeting", "ch02_bridge_choice#save", "ch06_silence", "ch08_finale", "end_mira_departed"]
+    },
+    {
+      "order": 3,
+      "ending": "end_mira_lost",
+      "tier": "major",
+      "condition": "quest_mira_rescued == failed",
+      "satisfyingStates": 16,
+      "sharePercent": 25.0,
+      "reachable": true,
+      "examplePath": ["ch01_open", "ch02_bridge_choice#refuse", "ch05_absence", "ch08_finale", "end_mira_lost"]
+    },
+    {
+      "order": 4,
+      "ending": "end_mira_reconciled_uninformed",
+      "tier": "variant",
+      "condition": "trust_mira_tier == bonded AND quest_mira_rescued == saved_clean",
+      "satisfyingStates": 0,
+      "sharePercent": 0,
+      "reachable": false,
+      "severity": "error",
+      "diagnosis": "Shadowed by rule 1. Rule 1's condition is this condition plus knowledge_truth_revealed, so every state reaching here already matched rule 1 unless the flag is false. The remaining case is satisfiable in principle, but rule 2 also matches it and sits earlier.",
+      "remedy": "Move this rule above rule 2, or tighten rule 2 to exclude bonded plus saved_clean.",
+      "notes": "This is the shadowing defect. The syntax is valid, the ending is authored, and it is unreachable. Testing catches it only if a tester happens to hit the exact combination. See steering/endings-and-convergence.md section 4.4."
+    },
+    {
+      "order": 5,
+      "ending": "end_alone",
+      "tier": "major",
+      "condition": "true",
+      "satisfyingStates": 36,
+      "sharePercent": 56.2,
+      "reachable": true,
+      "isFallback": true,
+      "severity": "warning",
+      "diagnosis": "The fallback captures over half the state space and, in seeded traversal, 48 percent of playthroughs. It is therefore the de facto main ending.",
+      "remedy": "Give it content investment matching its reach, or narrow the earlier rules.",
+      "measuredReachRate": 0.48,
+      "notes": "A fallback written as technical backstop while most players receive it means most players receive a backstop. See steering/endings-and-convergence.md section 4.3."
+    }
+  ],
+  "staticChecks": {
+    "completeness": { "pass": true, "detail": "Rule 5 is unconditionally true, so no state is left without an ending." },
+    "shadowing": { "pass": false, "detail": "end_mira_reconciled_uninformed is unreachable. See rule 4." },
+    "overBroad": { "pass": false, "detail": "end_alone covers 56.2 percent. Threshold for review is 60 percent for a non-fallback rule; as a fallback this is a design signal rather than a defect, but it needs a decision." },
+    "dimensionIntegrity": { "pass": true, "detail": "All four dimension flags are registered and have write sites." }
+  },
+  "variantGrouping": {
+    "textOverlapThreshold": 0.8,
+    "groups": [
+      {
+        "groupId": "mira_reconciled",
+        "members": ["end_mira_reconciled", "end_mira_reconciled_uninformed"],
+        "overlap": 0.91,
+        "verdict": "same ending, two variants",
+        "notes": "Above the threshold, so these count as one ending for the ending menu, achievements and marketing claims. Presenting them as two separate endings reads as inflation. See steering/endings-and-convergence.md section 1.3."
+      }
+    ]
+  },
+  "endingInventory": {
+    "major": 4,
+    "variant": 6,
+    "earlyExit": 5,
+    "totalDistinctGroups": 9,
+    "notes": "Tiering is what makes a large ending count affordable. Report groups rather than raw ending nodes when the number is shown to players."
+  },
+  "routeLocking": {
+    "enabled": true,
+    "rule": "end_mira_reconciled requires two prior completions",
+    "crossPlaythroughStateSeparateFromSave": true,
+    "verificationPerUnlockLevel": [
+      { "level": "first playthrough, nothing unlocked", "verified": true, "notes": "The most important case to verify, because every player experiences it." },
+      { "level": "fully unlocked", "verified": true }
+    ],
+    "notes": "Verifying only the fully unlocked state is a common omission, and it leaves first-time players hitting dead ends. See steering/endings-and-convergence.md section 5."
+  },
+  "chapterEntryDefaults": {
+    "purpose": "Flag values applied when a player enters a chapter directly via chapter select or after a save migration falls back to a chapter restart.",
+    "defined": true,
+    "entries": [
+      { "chapter": "ch05_absence", "defaults": { "quest_mira_rescued": "saved_clean", "trust_mira_tier": "warm", "knowledge_truth_revealed": false } }
+    ],
+    "notes": "These defaults decide which version of the story a chapter-skipping player sees, so they are a design object rather than filler. The same table serves save migration chapter restart. See steering/save-and-persistence.md section 3.3."
+  },
+  "summary": {
+    "blocking": 1,
+    "warnings": 1,
+    "unreachableEndings": 1,
+    "verdict": "not release ready"
+  },
+  "lastUpdated": "2026-08-02"
+}
